@@ -1,0 +1,1013 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SuperFast Kitchen &amp; Bath — Marketing Dashboard</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: 'Segoe UI', Arial, sans-serif; background: #f0f2f5; color: #222; }
+header { background: linear-gradient(135deg, #1a2e4a 0%, #2d5a8e 100%); color: white; padding: 20px 32px; display: flex; align-items: center; gap: 20px; box-shadow: 0 2px 8px rgba(0,0,0,0.3); }
+header h1 { font-size: 1.5rem; font-weight: 700; }
+header p { font-size: 0.83rem; opacity: 0.75; margin-top: 2px; }
+.logo { font-size: 2rem; }
+.data-note { background: #e8f4fd; border-left: 4px solid #4da6ff; padding: 10px 32px; font-size: 0.79rem; color: #444; }
+.data-note strong { color: #1a2e4a; }
+.tabs { display: flex; background: #1a2e4a; padding: 0 32px; gap: 4px; flex-wrap: wrap; }
+.tab { padding: 11px 20px; cursor: pointer; color: rgba(255,255,255,0.6); font-size: 0.85rem; font-weight: 600; border-bottom: 3px solid transparent; transition: all 0.2s; }
+.tab:hover { color: white; }
+.tab.active { color: white; border-bottom-color: #4da6ff; }
+.section { display: none; padding: 24px 32px; }
+.section.active { display: block; }
+.period-label { font-size: 0.78rem; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; color: #4da6ff; margin-bottom: 16px; }
+.kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-bottom: 24px; }
+.kpi-card { background: white; border-radius: 10px; padding: 16px 18px; box-shadow: 0 1px 4px rgba(0,0,0,0.08); border-left: 4px solid #4da6ff; }
+.kpi-card.green { border-left-color: #28a745; } .kpi-card.orange { border-left-color: #fd7e14; } .kpi-card.purple { border-left-color: #6f42c1; } .kpi-card.red { border-left-color: #dc3545; } .kpi-card.teal { border-left-color: #17a2b8; }
+.kpi-source { font-size: 0.65rem; color: #bbb; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 3px; }
+.kpi-label { font-size: 0.73rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.8px; color: #888; }
+.kpi-value { font-size: 1.9rem; font-weight: 800; margin: 4px 0 2px; color: #1a2e4a; line-height: 1; }
+.kpi-sub { font-size: 0.77rem; color: #999; }
+.charts-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-bottom: 24px; }
+.chart-card { background: white; border-radius: 10px; padding: 18px; box-shadow: 0 1px 4px rgba(0,0,0,0.08); }
+.chart-card.full { grid-column: 1 / -1; }
+.chart-title { font-size: 0.82rem; font-weight: 700; color: #444; margin-bottom: 12px; text-transform: uppercase; letter-spacing: 0.5px; }
+.chart-subtitle { display: block; font-size: 0.69rem; color: #999; font-weight: normal; text-transform: none; letter-spacing: 0; margin-top: 2px; }
+.chart-wrap { position: relative; height: 260px; } .chart-wrap.tall { height: 340px; }
+.table-card { background: white; border-radius: 10px; padding: 18px; box-shadow: 0 1px 4px rgba(0,0,0,0.08); margin-bottom: 20px; overflow-x: auto; }
+.table-note { font-size: 0.72rem; color: #888; margin-bottom: 10px; font-style: italic; }
+table { width: 100%; border-collapse: collapse; font-size: 0.78rem; }
+thead th { background: #1a2e4a; color: white; padding: 8px 9px; text-align: right; font-weight: 600; font-size: 0.7rem; white-space: nowrap; }
+thead th:first-child { text-align: left; }
+thead th.src-col { background: #4a2d7a; }
+tbody tr { border-bottom: 1px solid #f0f0f0; } tbody tr:hover { background: #f7f9fc; }
+tbody tr.grp { background: #eef3f9; font-weight: 700; }
+tbody tr.gtot { background: #1a2e4a; color: white; font-weight: 800; }
+tbody tr.div-row td { background: #f0f4fa; font-size: 0.67rem; text-transform: uppercase; letter-spacing: 0.8px; color: #666; font-weight: 700; padding: 5px 9px; }
+tbody tr.div-kitchens td { background: #fef9ec; color: #92400e; }
+tbody tr.div-bathrooms td { background: #eff6ff; color: #1e40af; }
+tbody tr.div-windows td { background: #ecfdf5; color: #065f46; }
+tbody tr.grp-kitchens { background: #fef3c7; font-weight: 700; }
+tbody tr.grp-bathrooms { background: #dbeafe; font-weight: 700; }
+tbody tr.grp-windows { background: #d1fae5; font-weight: 700; }
+tbody td { padding: 7px 9px; text-align: right; white-space: nowrap; } tbody td:first-child { text-align: left; }
+.g { color: #28a745; font-weight: 600; } .w { color: #fd7e14; font-weight: 600; } .b { color: #dc3545; font-weight: 600; }
+.mc { color: #6f42c1; font-style: italic; }
+.period-toggle { display: flex; gap: 8px; margin-bottom: 20px; }
+.ptab { padding: 7px 18px; border-radius: 20px; cursor: pointer; font-size: 0.81rem; font-weight: 600; background: #e9ecef; color: #555; border: none; transition: all 0.2s; }
+.ptab.active { background: #1a2e4a; color: white; }
+.ptab:hover:not(.active) { background: #d1d5db; }
+.period-section { display: none; }
+.period-section.active { display: block; }
+.group-summary { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-bottom: 20px; }
+.group-card { background: white; border-radius: 10px; padding: 16px 18px; box-shadow: 0 1px 4px rgba(0,0,0,0.08); }
+.group-card.kitchens { border-top: 4px solid #fd7e14; }
+.group-card.bathrooms { border-top: 4px solid #4da6ff; }
+.group-card.windows { border-top: 4px solid #20c997; }
+.group-name { font-size: 0.84rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 10px; }
+.group-name.kitchens { color: #92400e; }
+.group-name.bathrooms { color: #1e40af; }
+.group-name.windows { color: #065f46; }
+.group-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.gstat-label { font-size: 0.66rem; color: #aaa; text-transform: uppercase; }
+.gstat-val { font-size: 1.15rem; font-weight: 800; color: #1a2e4a; }
+.rep-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-bottom: 20px; }
+.rep-card { background: white; border-radius: 10px; padding: 14px 16px; box-shadow: 0 1px 4px rgba(0,0,0,0.08); border-left: 4px solid #4da6ff; }
+.rep-name { font-size: 0.88rem; font-weight: 700; color: #1a2e4a; margin-bottom: 8px; }
+.rep-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.rstat-label { font-size: 0.64rem; color: #aaa; text-transform: uppercase; }
+.rstat-val { font-size: 1rem; font-weight: 700; color: #1a2e4a; }
+.rep-gross { margin-top: 8px; font-size: 0.75rem; color: #555; }
+</style>
+</head>
+<body>
+<header>
+  <div class="logo">🏠</div>
+  <div>
+    <h1>SuperFast Kitchen &amp; Bath — Marketing Dashboard</h1>
+    <p>Generated June 11, 2026 &nbsp;|&nbsp; Raw Leads: Marketing Sub-Source Report &nbsp;|&nbsp; Campaign Metrics: Call Center Report &nbsp;|&nbsp; Products &amp; Reps: Sales Efficiency Reports</p>
+  </div>
+</header>
+<div class="data-note">
+  <strong>Data Sources:</strong> &nbsp;
+  <span style="color:#6f42c1;font-weight:700">■ Raw Leads</span> = Marketing Sub-Source Report (lead entry date) &nbsp;&nbsp;
+  <span style="color:#2d5a8e;font-weight:700">■ Set/Demo/Sales (Campaigns)</span> = Call Center: Appointment Statistics by Sub-Source &nbsp;&nbsp;
+  <span style="color:#28a745;font-weight:700">■ Products &amp; Sales Reps</span> = Sales Efficiency by Product / by Sales Rep (appt date)
+</div>
+<div class="tabs">
+  <div class="tab active" onclick="showTab('pw',this)">Prior Week</div>
+  <div class="tab" onclick="showTab('pm',this)">Prior Month</div>
+  <div class="tab" onclick="showTab('mtd',this)">Month to Date</div>
+  <div class="tab" onclick="showTab('ytd',this)">Year to Date</div>
+  <div class="tab" onclick="showTab('products',this)">Products</div>
+  <div class="tab" onclick="showTab('salesreps',this)">Sales Reps</div>
+  <div class="tab" onclick="showTab('callcenter',this)">📞 Call Center</div>
+</div>
+
+<!-- ===== PRIOR WEEK ===== -->
+<div class="section active" id="pw">
+  <div class="period-label">Prior Week &nbsp;•&nbsp; June 1 – June 7, 2026</div>
+  <div class="kpi-grid">
+    <div class="kpi-card"><div class="kpi-source">Marketing Report</div><div class="kpi-label">Total Raw Leads</div><div class="kpi-value">45</div><div class="kpi-sub">Leads received this week</div></div>
+    <div class="kpi-card green"><div class="kpi-source">Call Center Report</div><div class="kpi-label">Appointments Set</div><div class="kpi-value">13</div><div class="kpi-sub">Appt date Jun 1–7</div></div>
+    <div class="kpi-card orange"><div class="kpi-source">Call Center Report</div><div class="kpi-label">Demos Run</div><div class="kpi-value">8</div><div class="kpi-sub">100.0% of net issued</div></div>
+    <div class="kpi-card purple"><div class="kpi-source">Call Center Report</div><div class="kpi-label">Sales</div><div class="kpi-value">0</div><div class="kpi-sub">$0 gross revenue</div></div>
+    <div class="kpi-card teal"><div class="kpi-source">Call Center Report</div><div class="kpi-label">Gross Issue Rate</div><div class="kpi-value">69.2%</div><div class="kpi-sub">9 issued / 13 set</div></div>
+    <div class="kpi-card green"><div class="kpi-source">Call Center Report</div><div class="kpi-label">Demo Rate</div><div class="kpi-value">100.0%</div><div class="kpi-sub">8 demos / 8 net issued</div></div>
+    <div class="kpi-card red"><div class="kpi-source">Call Center Report</div><div class="kpi-label">Gross Close %</div><div class="kpi-value">0.0%</div><div class="kpi-sub">0 sales / 8 demos</div></div>
+    <div class="kpi-card"><div class="kpi-source">Call Center Report</div><div class="kpi-label">Drop Rate</div><div class="kpi-value">30.8%</div><div class="kpi-sub">4 dropped / 13 set</div></div>
+  </div>
+  <div class="charts-grid">
+    <div class="chart-card"><div class="chart-title">Raw Leads by Source<span class="chart-subtitle">Marketing Sub-Source Report</span></div><div class="chart-wrap"><canvas id="pw-pie"></canvas></div></div>
+    <div class="chart-card"><div class="chart-title">Conversion Funnel<span class="chart-subtitle">Call Center Report — appointment date basis</span></div><div class="chart-wrap"><canvas id="pw-funnel"></canvas></div></div>
+  </div>
+  <div class="table-card">
+    <div class="chart-title">Prior Week Results by Sub-Source</div>
+    <div class="table-note">Raw = Marketing Sub-Source Report. Set / Issue / Demo / Sales / $ = Call Center Appointment Statistics (appt date Jun 1–7, 2026).</div>
+    <table><thead><tr><th>Sub-Source</th><th class="src-col">Raw*</th><th>Set</th><th>Gross Issue</th><th>Issue Rate</th><th>Demo</th><th>Demo Rate</th><th>Sales</th><th>Close %</th><th>Drop</th><th>Gross $</th></tr></thead>
+    <tbody>
+      <tr class="div-row"><td colspan="11">EVENT</td></tr>
+      <tr><td>&nbsp;&nbsp;Beacon Fest</td><td class="mc">—</td><td>1</td><td>1</td><td class="g">100.0%</td><td>1</td><td class="g">100.0%</td><td>0</td><td>0.0%</td><td>0</td><td>$0</td></tr>
+      <tr><td>&nbsp;&nbsp;Stampede Mesa Fairgrounds 5/26</td><td class="mc">—</td><td>1</td><td>0</td><td class="b">0.0%</td><td>0</td><td>0.0%</td><td>0</td><td>0.0%</td><td>1</td><td>$0</td></tr>
+      <tr class="grp"><td>&nbsp;&nbsp;Event Total</td><td class="mc">—</td><td>2</td><td>1</td><td>50.0%</td><td>1</td><td>100.0%</td><td>0</td><td>0.0%</td><td>1</td><td>$0</td></tr>
+      <tr class="div-row"><td colspan="11">FACEBOOK / SWEEPSTAKES</td></tr>
+      <tr><td>&nbsp;&nbsp;Bath and Kitchen $15k Giveaway</td><td class="mc">—</td><td>1</td><td>1</td><td class="g">100.0%</td><td>1</td><td class="g">100.0%</td><td>0</td><td>0.0%</td><td>0</td><td>$0</td></tr>
+      <tr class="grp"><td>&nbsp;&nbsp;FB/Sweepstakes Total</td><td class="mc">—</td><td>1</td><td>1</td><td>100.0%</td><td>1</td><td>100.0%</td><td>0</td><td>0.0%</td><td>0</td><td>$0</td></tr>
+      <tr class="div-row"><td colspan="11">INTERNET</td></tr>
+      <tr><td>&nbsp;&nbsp;Google</td><td class="mc">—</td><td>3</td><td>2</td><td class="w">66.7%</td><td>2</td><td class="g">100.0%</td><td>0</td><td>0.0%</td><td>1</td><td>$0</td></tr>
+      <tr><td>&nbsp;&nbsp;HomeBuddy</td><td class="mc">—</td><td>4</td><td>3</td><td class="w">75.0%</td><td>3</td><td class="g">100.0%</td><td>0</td><td>0.0%</td><td>1</td><td>$0</td></tr>
+      <tr><td>&nbsp;&nbsp;Stratum Digital</td><td class="mc">—</td><td>2</td><td>1</td><td class="w">50.0%</td><td>1</td><td class="g">100.0%</td><td>0</td><td>0.0%</td><td>1</td><td>$0</td></tr>
+      <tr><td>&nbsp;&nbsp;Website</td><td class="mc">—</td><td>1</td><td>1</td><td class="g">100.0%</td><td>0</td><td class="b">0.0%</td><td>0</td><td>0.0%</td><td>0</td><td>$0</td></tr>
+      <tr class="grp"><td>&nbsp;&nbsp;Internet Total</td><td class="mc">44</td><td>10</td><td>7</td><td>70.0%</td><td>6</td><td>85.7%</td><td>0</td><td>0.0%</td><td>3</td><td>$0</td></tr>
+      <tr class="gtot"><td>GRAND TOTAL</td><td>45</td><td>13</td><td>9</td><td>69.2%</td><td>8</td><td>100.0%</td><td>0</td><td>0.0%</td><td>4</td><td>$0</td></tr>
+    </tbody></table>
+  </div>
+</div>
+
+<!-- ===== PRIOR MONTH ===== -->
+<div class="section" id="pm">
+  <div class="period-label">Prior Month &nbsp;•&nbsp; May 1 – May 31, 2026</div>
+  <div class="kpi-grid">
+    <div class="kpi-card"><div class="kpi-source">Marketing Report</div><div class="kpi-label">Total Raw Leads</div><div class="kpi-value">324</div><div class="kpi-sub">Leads received May 1–31</div></div>
+    <div class="kpi-card green"><div class="kpi-source">Call Center Report</div><div class="kpi-label">Appointments Set</div><div class="kpi-value">48</div><div class="kpi-sub">Appt date May 1–31</div></div>
+    <div class="kpi-card orange"><div class="kpi-source">Call Center Report</div><div class="kpi-label">Demos Run</div><div class="kpi-value">35</div><div class="kpi-sub">94.6% of net issued</div></div>
+    <div class="kpi-card purple"><div class="kpi-source">Call Center Report</div><div class="kpi-label">Sales</div><div class="kpi-value">6</div><div class="kpi-sub">$247,805 gross revenue</div></div>
+    <div class="kpi-card teal"><div class="kpi-source">Call Center Report</div><div class="kpi-label">Gross Issue Rate</div><div class="kpi-value">77.1%</div><div class="kpi-sub">37 issued / 48 set</div></div>
+    <div class="kpi-card green"><div class="kpi-source">Call Center Report</div><div class="kpi-label">Demo Rate</div><div class="kpi-value">94.6%</div><div class="kpi-sub">35 demos / 37 net issued</div></div>
+    <div class="kpi-card green"><div class="kpi-source">Call Center Report</div><div class="kpi-label">Gross Close %</div><div class="kpi-value">17.1%</div><div class="kpi-sub">6 sales / 35 demos</div></div>
+    <div class="kpi-card"><div class="kpi-source">Call Center Report</div><div class="kpi-label">Drop Rate</div><div class="kpi-value">22.9%</div><div class="kpi-sub">11 dropped / 48 set</div></div>
+  </div>
+  <div class="charts-grid">
+    <div class="chart-card"><div class="chart-title">Raw Leads by Source<span class="chart-subtitle">Marketing Sub-Source Report</span></div><div class="chart-wrap"><canvas id="pm-leads-pie"></canvas></div></div>
+    <div class="chart-card"><div class="chart-title">Appointments Set by Source<span class="chart-subtitle">Call Center Report</span></div><div class="chart-wrap"><canvas id="pm-set-pie"></canvas></div></div>
+    <div class="chart-card"><div class="chart-title">Sales by Source<span class="chart-subtitle">Call Center Report</span></div><div class="chart-wrap"><canvas id="pm-sales-pie"></canvas></div></div>
+    <div class="chart-card"><div class="chart-title">Conversion Funnel<span class="chart-subtitle">Call Center Report</span></div><div class="chart-wrap"><canvas id="pm-funnel"></canvas></div></div>
+  </div>
+  <div class="table-card">
+    <div class="chart-title">Prior Month Results by Sub-Source</div>
+    <div class="table-note">Raw = Marketing Sub-Source Report. All other = Call Center Appointment Statistics (appt date May 1–31, 2026).</div>
+    <table><thead><tr><th>Sub-Source</th><th class="src-col">Raw*</th><th>Set</th><th>Gross Issue</th><th>Issue Rate</th><th>Net Issue</th><th>Demo</th><th>Demo Rate</th><th>Sales</th><th>Close %</th><th>Drop</th><th>Gross $</th></tr></thead>
+    <tbody>
+      <tr class="div-row"><td colspan="12">EMPLOYEE REFERRAL</td></tr>
+      <tr><td>&nbsp;&nbsp;Kelly</td><td class="mc">1</td><td>1</td><td>1</td><td class="g">100.0%</td><td>1</td><td>1</td><td class="g">100.0%</td><td>0</td><td>0.0%</td><td>0</td><td>$0</td></tr>
+      <tr class="grp"><td>&nbsp;&nbsp;EmpReferral Total</td><td class="mc">1</td><td>1</td><td>1</td><td>100.0%</td><td>1</td><td>1</td><td>100.0%</td><td>0</td><td>0.0%</td><td>0</td><td>$0</td></tr>
+      <tr class="div-row"><td colspan="12">EVENT</td></tr>
+      <tr><td>&nbsp;&nbsp;Beacon Fest</td><td class="mc">—</td><td>3</td><td>3</td><td class="g">100.0%</td><td>3</td><td>2</td><td class="w">66.7%</td><td>1</td><td class="w">50.0%</td><td>0</td><td>$13,010</td></tr>
+      <tr><td>&nbsp;&nbsp;Bridal Show GJ</td><td class="mc">—</td><td>5</td><td>3</td><td class="w">60.0%</td><td>3</td><td>3</td><td class="g">100.0%</td><td>1</td><td class="w">33.3%</td><td>2</td><td>$110,831</td></tr>
+      <tr><td>&nbsp;&nbsp;GJ Home Show</td><td class="mc">—</td><td>1</td><td>1</td><td class="g">100.0%</td><td>1</td><td>1</td><td class="g">100.0%</td><td>1</td><td class="g">100.0%</td><td>0</td><td>$60,611</td></tr>
+      <tr><td>&nbsp;&nbsp;Montrose Farmers Market</td><td class="mc">—</td><td>2</td><td>1</td><td class="w">50.0%</td><td>1</td><td>1</td><td class="g">100.0%</td><td>0</td><td>0.0%</td><td>1</td><td>$0</td></tr>
+      <tr><td>&nbsp;&nbsp;Montrose Home Show</td><td class="mc">—</td><td>1</td><td>1</td><td class="g">100.0%</td><td>1</td><td>1</td><td class="g">100.0%</td><td>0</td><td>0.0%</td><td>0</td><td>$0</td></tr>
+      <tr><td>&nbsp;&nbsp;Rides and Vibes GJ</td><td class="mc">1</td><td>2</td><td>1</td><td class="w">50.0%</td><td>1</td><td>1</td><td class="g">100.0%</td><td>0</td><td>0.0%</td><td>1</td><td>$0</td></tr>
+      <tr><td>&nbsp;&nbsp;Stampede Mesa Fairgrounds 5/26</td><td class="mc">12</td><td>1</td><td>1</td><td class="g">100.0%</td><td>1</td><td>1</td><td class="g">100.0%</td><td>0</td><td>0.0%</td><td>0</td><td>$0</td></tr>
+      <tr><td>&nbsp;&nbsp;SW Arbor Fest GJ</td><td class="mc">—</td><td>3</td><td>3</td><td class="g">100.0%</td><td>3</td><td>2</td><td class="w">66.7%</td><td>1</td><td class="w">50.0%</td><td>0</td><td>$17,724</td></tr>
+      <tr class="grp"><td>&nbsp;&nbsp;Event Total</td><td class="mc">13</td><td>18</td><td>14</td><td>77.8%</td><td>14</td><td>12</td><td>85.7%</td><td>4</td><td>33.3%</td><td>4</td><td>$202,176</td></tr>
+      <tr class="div-row"><td colspan="12">FACEBOOK / SWEEPSTAKES</td></tr>
+      <tr><td>&nbsp;&nbsp;Bath and Kitchen $15k Giveaway</td><td class="mc">56</td><td>4</td><td>3</td><td class="w">75.0%</td><td>3</td><td>3</td><td class="g">100.0%</td><td>0</td><td>0.0%</td><td>1</td><td>$0</td></tr>
+      <tr><td>&nbsp;&nbsp;Sweepstakes / Website</td><td class="mc">11</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td></tr>
+      <tr class="grp"><td>&nbsp;&nbsp;Facebook/Sweepstakes Total</td><td class="mc">67</td><td>4</td><td>3</td><td>75.0%</td><td>3</td><td>3</td><td>100.0%</td><td>0</td><td>0.0%</td><td>1</td><td>$0</td></tr>
+      <tr class="div-row"><td colspan="12">INTERNET</td></tr>
+      <tr><td>&nbsp;&nbsp;Google</td><td class="mc">17</td><td>11</td><td>8</td><td class="w">72.7%</td><td>8</td><td>8</td><td class="g">100.0%</td><td>1</td><td class="b">12.5%</td><td>3</td><td>$28,850</td></tr>
+      <tr><td>&nbsp;&nbsp;HomeBuddy</td><td class="mc">26</td><td>3</td><td>2</td><td class="w">66.7%</td><td>2</td><td>2</td><td class="g">100.0%</td><td>1</td><td class="w">50.0%</td><td>1</td><td>$16,779</td></tr>
+      <tr><td>&nbsp;&nbsp;Networx</td><td class="mc">27</td><td>6</td><td>5</td><td class="g">83.3%</td><td>5</td><td>5</td><td class="g">100.0%</td><td>0</td><td>0.0%</td><td>1</td><td>$0</td></tr>
+      <tr><td>&nbsp;&nbsp;Stratum Digital</td><td class="mc">162</td><td>1</td><td>1</td><td class="g">100.0%</td><td>1</td><td>1</td><td class="g">100.0%</td><td>0</td><td>0.0%</td><td>0</td><td>$0</td></tr>
+      <tr><td>&nbsp;&nbsp;Website</td><td class="mc">11</td><td>4</td><td>3</td><td class="w">75.0%</td><td>3</td><td>3</td><td class="g">100.0%</td><td>0</td><td>0.0%</td><td>1</td><td>$0</td></tr>
+      <tr class="grp"><td>&nbsp;&nbsp;Internet Total</td><td class="mc">243</td><td>25</td><td>19</td><td>76.0%</td><td>19</td><td>19</td><td>100.0%</td><td>2</td><td>10.5%</td><td>6</td><td>$45,629</td></tr>
+      <tr class="gtot"><td>GRAND TOTAL</td><td>324</td><td>48</td><td>37</td><td>77.1%</td><td>37</td><td>35</td><td>94.6%</td><td>6</td><td>17.1%</td><td>11</td><td>$247,805</td></tr>
+    </tbody></table>
+  </div>
+</div>
+
+<!-- ===== MONTH TO DATE ===== -->
+<div class="section" id="mtd">
+  <div class="period-label">Month to Date &nbsp;•&nbsp; June 1 – June 10, 2026</div>
+  <div class="kpi-grid">
+    <div class="kpi-card"><div class="kpi-source">Marketing Report</div><div class="kpi-label">Total Raw Leads</div><div class="kpi-value">69</div><div class="kpi-sub">Leads received Jun 1–10</div></div>
+    <div class="kpi-card green"><div class="kpi-source">Call Center Report</div><div class="kpi-label">Appointments Set</div><div class="kpi-value">23</div><div class="kpi-sub">Appt date Jun 1–10</div></div>
+    <div class="kpi-card orange"><div class="kpi-source">Call Center Report</div><div class="kpi-label">Demos Run</div><div class="kpi-value">11</div><div class="kpi-sub">84.6% of net issued</div></div>
+    <div class="kpi-card purple"><div class="kpi-source">Call Center Report</div><div class="kpi-label">Sales</div><div class="kpi-value">0</div><div class="kpi-sub">$0 gross revenue</div></div>
+    <div class="kpi-card teal"><div class="kpi-source">Call Center Report</div><div class="kpi-label">Gross Issue Rate</div><div class="kpi-value">60.9%</div><div class="kpi-sub">14 issued / 23 set</div></div>
+    <div class="kpi-card green"><div class="kpi-source">Call Center Report</div><div class="kpi-label">Demo Rate</div><div class="kpi-value">84.6%</div><div class="kpi-sub">11 demos / 13 net issued</div></div>
+    <div class="kpi-card red"><div class="kpi-source">Call Center Report</div><div class="kpi-label">Gross Close %</div><div class="kpi-value">0.0%</div><div class="kpi-sub">0 sales / 11 demos</div></div>
+    <div class="kpi-card"><div class="kpi-source">Call Center Report</div><div class="kpi-label">Drop Rate</div><div class="kpi-value">39.1%</div><div class="kpi-sub">9 dropped / 23 set</div></div>
+  </div>
+  <div class="charts-grid">
+    <div class="chart-card"><div class="chart-title">Raw Leads by Source<span class="chart-subtitle">Marketing Sub-Source Report</span></div><div class="chart-wrap"><canvas id="mtd-leads-pie"></canvas></div></div>
+    <div class="chart-card"><div class="chart-title">Appointments Set by Source<span class="chart-subtitle">Call Center Report</span></div><div class="chart-wrap"><canvas id="mtd-set-pie"></canvas></div></div>
+    <div class="chart-card full"><div class="chart-title">Conversion Funnel<span class="chart-subtitle">Call Center Report — appointment date basis</span></div><div class="chart-wrap"><canvas id="mtd-funnel"></canvas></div></div>
+  </div>
+  <div class="table-card">
+    <div class="chart-title">Month-to-Date Results by Sub-Source</div>
+    <div class="table-note">Raw = Marketing Sub-Source Report. All other = Call Center Appointment Statistics (appt date Jun 1–10, 2026).</div>
+    <table><thead><tr><th>Sub-Source</th><th class="src-col">Raw*</th><th>Set</th><th>Gross Issue</th><th>Issue Rate</th><th>Net Issue</th><th>Demo</th><th>Demo Rate</th><th>Sales</th><th>Close %</th><th>Drop</th><th>Gross $</th></tr></thead>
+    <tbody>
+      <tr class="div-row"><td colspan="12">EVENT</td></tr>
+      <tr><td>&nbsp;&nbsp;Beacon Fest</td><td class="mc">—</td><td>1</td><td>1</td><td class="g">100.0%</td><td>1</td><td>1</td><td class="g">100.0%</td><td>0</td><td>0.0%</td><td>0</td><td>$0</td></tr>
+      <tr><td>&nbsp;&nbsp;Stampede Mesa Fairgrounds 5/26</td><td class="mc">—</td><td>3</td><td>0</td><td class="b">0.0%</td><td>0</td><td>0</td><td>0.0%</td><td>0</td><td>0.0%</td><td>3</td><td>$0</td></tr>
+      <tr class="grp"><td>&nbsp;&nbsp;Event Total</td><td class="mc">—</td><td>4</td><td>1</td><td>25.0%</td><td>1</td><td>1</td><td>100.0%</td><td>0</td><td>0.0%</td><td>3</td><td>$0</td></tr>
+      <tr class="div-row"><td colspan="12">FACEBOOK / SWEEPSTAKES</td></tr>
+      <tr><td>&nbsp;&nbsp;Bath and Kitchen $15k Giveaway</td><td class="mc">—</td><td>1</td><td>1</td><td class="g">100.0%</td><td>1</td><td>1</td><td class="g">100.0%</td><td>0</td><td>0.0%</td><td>0</td><td>$0</td></tr>
+      <tr class="grp"><td>&nbsp;&nbsp;FB/Sweepstakes Total</td><td class="mc">—</td><td>1</td><td>1</td><td>100.0%</td><td>1</td><td>1</td><td>100.0%</td><td>0</td><td>0.0%</td><td>0</td><td>$0</td></tr>
+      <tr class="div-row"><td colspan="12">INTERNET</td></tr>
+      <tr><td>&nbsp;&nbsp;Contractor Appointments</td><td class="mc">11</td><td>1</td><td>1</td><td class="g">100.0%</td><td>1</td><td>1</td><td class="g">100.0%</td><td>0</td><td>0.0%</td><td>0</td><td>$0</td></tr>
+      <tr><td>&nbsp;&nbsp;Google</td><td class="mc">2</td><td>4</td><td>2</td><td class="w">50.0%</td><td>2</td><td>2</td><td class="g">100.0%</td><td>0</td><td>0.0%</td><td>2</td><td>$0</td></tr>
+      <tr><td>&nbsp;&nbsp;HomeBuddy</td><td class="mc">7</td><td>5</td><td>4</td><td class="w">80.0%</td><td>4</td><td>4</td><td class="g">100.0%</td><td>0</td><td>0.0%</td><td>1</td><td>$0</td></tr>
+      <tr><td>&nbsp;&nbsp;Networx</td><td class="mc">11</td><td>2</td><td>2</td><td class="g">100.0%</td><td>2</td><td>1</td><td class="w">50.0%</td><td>0</td><td>0.0%</td><td>0</td><td>$0</td></tr>
+      <tr><td>&nbsp;&nbsp;Stratum Digital</td><td class="mc">33</td><td>3</td><td>2</td><td class="w">66.7%</td><td>2</td><td>1</td><td class="w">50.0%</td><td>0</td><td>0.0%</td><td>1</td><td>$0</td></tr>
+      <tr><td>&nbsp;&nbsp;Website</td><td class="mc">3</td><td>3</td><td>1</td><td class="b">33.3%</td><td>0</td><td>0</td><td class="b">0.0%</td><td>0</td><td>0.0%</td><td>2</td><td>$0</td></tr>
+      <tr class="grp"><td>&nbsp;&nbsp;Internet Total</td><td class="mc">67</td><td>18</td><td>12</td><td>66.7%</td><td>11</td><td>9</td><td>81.8%</td><td>0</td><td>0.0%</td><td>6</td><td>$0</td></tr>
+      <tr class="gtot"><td>GRAND TOTAL</td><td>69</td><td>23</td><td>14</td><td>60.9%</td><td>13</td><td>11</td><td>84.6%</td><td>0</td><td>0.0%</td><td>9</td><td>$0</td></tr>
+    </tbody></table>
+  </div>
+</div>
+
+<!-- ===== YEAR TO DATE ===== -->
+<div class="section" id="ytd">
+  <div class="period-label">Year to Date &nbsp;•&nbsp; January 1 – June 10, 2026</div>
+  <div class="kpi-grid">
+    <div class="kpi-card"><div class="kpi-source">Marketing Report</div><div class="kpi-label">Total Raw Leads</div><div class="kpi-value">806</div><div class="kpi-sub">Leads received Jan 1–Jun 10</div></div>
+    <div class="kpi-card green"><div class="kpi-source">Call Center Report</div><div class="kpi-label">Appointments Set</div><div class="kpi-value">238</div><div class="kpi-sub">Appt dates Jan 1–Jun 10</div></div>
+    <div class="kpi-card orange"><div class="kpi-source">Call Center Report</div><div class="kpi-label">Demos Run</div><div class="kpi-value">147</div><div class="kpi-sub">87.5% of net issued</div></div>
+    <div class="kpi-card purple"><div class="kpi-source">Call Center Report</div><div class="kpi-label">Sales</div><div class="kpi-value">32</div><div class="kpi-sub">$1,158,356 gross revenue</div></div>
+    <div class="kpi-card teal"><div class="kpi-source">Call Center Report</div><div class="kpi-label">Gross Issue Rate</div><div class="kpi-value">77.7%</div><div class="kpi-sub">185 issued / 238 set</div></div>
+    <div class="kpi-card green"><div class="kpi-source">Call Center Report</div><div class="kpi-label">Demo Rate</div><div class="kpi-value">87.5%</div><div class="kpi-sub">147 demos / 168 net issued</div></div>
+    <div class="kpi-card green"><div class="kpi-source">Call Center Report</div><div class="kpi-label">Gross Close %</div><div class="kpi-value">21.8%</div><div class="kpi-sub">32 sales / 147 demos</div></div>
+    <div class="kpi-card"><div class="kpi-source">Call Center Report</div><div class="kpi-label">Drop Rate</div><div class="kpi-value">22.3%</div><div class="kpi-sub">53 dropped / 238 set</div></div>
+  </div>
+  <div class="charts-grid">
+    <div class="chart-card"><div class="chart-title">Raw Leads by Source<span class="chart-subtitle">Marketing Sub-Source Report</span></div><div class="chart-wrap"><canvas id="ytd-leads-pie"></canvas></div></div>
+    <div class="chart-card"><div class="chart-title">Appointments Set by Source<span class="chart-subtitle">Call Center Report</span></div><div class="chart-wrap"><canvas id="ytd-set-pie"></canvas></div></div>
+    <div class="chart-card"><div class="chart-title">Sales by Source<span class="chart-subtitle">Call Center Report</span></div><div class="chart-wrap"><canvas id="ytd-sales-pie"></canvas></div></div>
+    <div class="chart-card"><div class="chart-title">Conversion Funnel<span class="chart-subtitle">Call Center Report</span></div><div class="chart-wrap"><canvas id="ytd-funnel"></canvas></div></div>
+    <div class="chart-card full"><div class="chart-title">Set / Demo / Sales by Top Sub-Sources<span class="chart-subtitle">Call Center Report</span></div><div class="chart-wrap tall"><canvas id="ytd-bar"></canvas></div></div>
+  </div>
+  <div class="table-card">
+    <div class="chart-title">Year-to-Date Results by Sub-Source</div>
+    <div class="table-note">Raw = Marketing Sub-Source Report (lead entry date). All other = Call Center Appointment Statistics (appt date Jan 1–Jun 10, 2026).</div>
+    <table><thead><tr><th>Sub-Source</th><th class="src-col">Raw*</th><th>Set</th><th>Gross Issue</th><th>Issue Rate</th><th>Net Issue</th><th>Demo</th><th>Demo Rate</th><th>Sales</th><th>Close %</th><th>Drop</th><th>Gross $</th></tr></thead>
+    <tbody>
+      <tr class="div-row"><td colspan="12">BCI</td></tr>
+      <tr><td>&nbsp;&nbsp;BCI</td><td class="mc">10</td><td>11</td><td>9</td><td class="g">81.8%</td><td>7</td><td>4</td><td class="w">57.1%</td><td>1</td><td class="w">25.0%</td><td>2</td><td>$14,007</td></tr>
+      <tr class="grp"><td>&nbsp;&nbsp;BCI Total</td><td class="mc">10</td><td>11</td><td>9</td><td>81.8%</td><td>7</td><td>4</td><td>57.1%</td><td>1</td><td>25.0%</td><td>2</td><td>$14,007</td></tr>
+      <tr class="div-row"><td colspan="12">CUSTOMER REFERRAL</td></tr>
+      <tr><td>&nbsp;&nbsp;Customer Referral</td><td class="mc">2</td><td>1</td><td>1</td><td class="g">100.0%</td><td>0</td><td>0</td><td>0.0%</td><td>0</td><td>0.0%</td><td>0</td><td>$0</td></tr>
+      <tr class="grp"><td>&nbsp;&nbsp;CustRef Total</td><td class="mc">2</td><td>1</td><td>1</td><td>100.0%</td><td>0</td><td>0</td><td>0.0%</td><td>0</td><td>0.0%</td><td>0</td><td>$0</td></tr>
+      <tr class="div-row"><td colspan="12">EMPLOYEE REFERRAL</td></tr>
+      <tr><td>&nbsp;&nbsp;Kelly</td><td class="mc">3</td><td>3</td><td>3</td><td class="g">100.0%</td><td>3</td><td>3</td><td class="g">100.0%</td><td>2</td><td class="g">66.7%</td><td>0</td><td>$216,315</td></tr>
+      <tr><td>&nbsp;&nbsp;Lindsay</td><td class="mc">1</td><td>1</td><td>1</td><td class="g">100.0%</td><td>1</td><td>1</td><td class="g">100.0%</td><td>0</td><td>0.0%</td><td>0</td><td>$0</td></tr>
+      <tr class="grp"><td>&nbsp;&nbsp;EmpReferral Total</td><td class="mc">4</td><td>4</td><td>4</td><td>100.0%</td><td>4</td><td>4</td><td>100.0%</td><td>2</td><td>50.0%</td><td>0</td><td>$216,315</td></tr>
+      <tr class="div-row"><td colspan="12">EVENT</td></tr>
+      <tr><td>&nbsp;&nbsp;Beacon Fest</td><td class="mc">75</td><td>14</td><td>14</td><td class="g">100.0%</td><td>11</td><td>7</td><td class="w">63.6%</td><td>3</td><td class="w">42.9%</td><td>0</td><td>$88,395</td></tr>
+      <tr><td>&nbsp;&nbsp;Bridal Show GJ</td><td class="mc">7</td><td>5</td><td>3</td><td class="w">60.0%</td><td>3</td><td>3</td><td class="g">100.0%</td><td>1</td><td class="w">33.3%</td><td>2</td><td>$110,831</td></tr>
+      <tr><td>&nbsp;&nbsp;Craft Fair GJ 4/11</td><td class="mc">2</td><td>3</td><td>2</td><td class="w">66.7%</td><td>2</td><td>2</td><td class="g">100.0%</td><td>0</td><td>0.0%</td><td>1</td><td>$0</td></tr>
+      <tr><td>&nbsp;&nbsp;GJ Home Show</td><td class="mc">53</td><td>36</td><td>29</td><td class="w">80.6%</td><td>29</td><td>26</td><td class="g">89.7%</td><td>6</td><td class="w">23.1%</td><td>7</td><td>$214,043</td></tr>
+      <tr><td>&nbsp;&nbsp;Montrose Cabin Fever</td><td class="mc">5</td><td>6</td><td>5</td><td class="g">83.3%</td><td>4</td><td>3</td><td class="w">75.0%</td><td>2</td><td class="g">66.7%</td><td>1</td><td>$25,885</td></tr>
+      <tr><td>&nbsp;&nbsp;Montrose Farmers Market</td><td class="mc">6</td><td>8</td><td>3</td><td class="b">37.5%</td><td>3</td><td>3</td><td class="g">100.0%</td><td>0</td><td>0.0%</td><td>5</td><td>$0</td></tr>
+      <tr><td>&nbsp;&nbsp;Montrose Gun Show</td><td class="mc">2</td><td>1</td><td>1</td><td class="g">100.0%</td><td>0</td><td>0</td><td>0.0%</td><td>0</td><td>0.0%</td><td>0</td><td>$0</td></tr>
+      <tr><td>&nbsp;&nbsp;Montrose Home Show</td><td class="mc">23</td><td>21</td><td>14</td><td class="w">66.7%</td><td>12</td><td>11</td><td class="g">91.7%</td><td>5</td><td class="w">45.5%</td><td>7</td><td>$142,830</td></tr>
+      <tr><td>&nbsp;&nbsp;Montrose Santas Workshop</td><td class="mc">1</td><td>2</td><td>2</td><td class="g">100.0%</td><td>2</td><td>2</td><td class="g">100.0%</td><td>1</td><td class="w">50.0%</td><td>0</td><td>$32,559</td></tr>
+      <tr><td>&nbsp;&nbsp;Moose Lodge Craft Fair</td><td class="mc">—</td><td>1</td><td>1</td><td class="g">100.0%</td><td>1</td><td>1</td><td class="g">100.0%</td><td>0</td><td>0.0%</td><td>0</td><td>$0</td></tr>
+      <tr><td>&nbsp;&nbsp;Rides and Vibes GJ</td><td class="mc">1</td><td>2</td><td>1</td><td class="w">50.0%</td><td>1</td><td>1</td><td class="g">100.0%</td><td>0</td><td>0.0%</td><td>1</td><td>$0</td></tr>
+      <tr><td>&nbsp;&nbsp;RV Expo GJ</td><td class="mc">23</td><td>11</td><td>8</td><td class="w">72.7%</td><td>6</td><td>5</td><td class="g">83.3%</td><td>2</td><td class="w">40.0%</td><td>3</td><td>$151,659</td></tr>
+      <tr><td>&nbsp;&nbsp;Stampede Mesa Fairgrounds 5/26</td><td class="mc">12</td><td>4</td><td>1</td><td class="b">25.0%</td><td>1</td><td>1</td><td class="g">100.0%</td><td>0</td><td>0.0%</td><td>3</td><td>$0</td></tr>
+      <tr><td>&nbsp;&nbsp;SW Arbor Fest GJ</td><td class="mc">18</td><td>3</td><td>3</td><td class="g">100.0%</td><td>3</td><td>2</td><td class="w">66.7%</td><td>1</td><td class="w">50.0%</td><td>0</td><td>$17,724</td></tr>
+      <tr class="grp"><td>&nbsp;&nbsp;Event Total</td><td class="mc">229</td><td>117</td><td>87</td><td>74.4%</td><td>78</td><td>67</td><td>85.9%</td><td>21</td><td>31.3%</td><td>30</td><td>$783,926</td></tr>
+      <tr class="div-row"><td colspan="12">FACEBOOK / FLYER</td></tr>
+      <tr><td>&nbsp;&nbsp;Bath and Kitchen $15k Giveaway</td><td class="mc">111</td><td>5</td><td>4</td><td class="w">80.0%</td><td>4</td><td>4</td><td class="g">100.0%</td><td>0</td><td>0.0%</td><td>1</td><td>$0</td></tr>
+      <tr><td>&nbsp;&nbsp;Door Hanger</td><td class="mc">1</td><td>1</td><td>0</td><td class="b">0.0%</td><td>0</td><td>0</td><td>0.0%</td><td>0</td><td>0.0%</td><td>1</td><td>$0</td></tr>
+      <tr class="grp"><td>&nbsp;&nbsp;Facebook/Flyer Total</td><td class="mc">112</td><td>6</td><td>4</td><td>66.7%</td><td>4</td><td>4</td><td>100.0%</td><td>0</td><td>0.0%</td><td>2</td><td>$0</td></tr>
+      <tr class="div-row"><td colspan="12">INTERNET</td></tr>
+      <tr><td>&nbsp;&nbsp;Bath Planet</td><td class="mc">2</td><td>2</td><td>2</td><td class="g">100.0%</td><td>2</td><td>2</td><td class="g">100.0%</td><td>0</td><td>0.0%</td><td>0</td><td>$0</td></tr>
+      <tr><td>&nbsp;&nbsp;Contractor Appointments</td><td class="mc">11</td><td>1</td><td>1</td><td class="g">100.0%</td><td>1</td><td>1</td><td class="g">100.0%</td><td>0</td><td>0.0%</td><td>0</td><td>$0</td></tr>
+      <tr><td>&nbsp;&nbsp;Google</td><td class="mc">27</td><td>25</td><td>20</td><td class="w">80.0%</td><td>20</td><td>17</td><td class="g">85.0%</td><td>1</td><td class="b">5.9%</td><td>5</td><td>$28,850</td></tr>
+      <tr><td>&nbsp;&nbsp;HomeBuddy</td><td class="mc">33</td><td>8</td><td>6</td><td class="w">75.0%</td><td>6</td><td>6</td><td class="g">100.0%</td><td>1</td><td class="w">16.7%</td><td>2</td><td>$16,779</td></tr>
+      <tr><td>&nbsp;&nbsp;Houzz</td><td class="mc">3</td><td>3</td><td>3</td><td class="g">100.0%</td><td>3</td><td>3</td><td class="g">100.0%</td><td>1</td><td class="w">33.3%</td><td>0</td><td>$26,019</td></tr>
+      <tr><td>&nbsp;&nbsp;Networx</td><td class="mc">70</td><td>14</td><td>12</td><td class="g">85.7%</td><td>10</td><td>9</td><td class="g">90.0%</td><td>1</td><td class="b">11.1%</td><td>2</td><td>$16,992</td></tr>
+      <tr><td>&nbsp;&nbsp;Stratum Digital</td><td class="mc">195</td><td>4</td><td>3</td><td class="w">75.0%</td><td>3</td><td>2</td><td class="w">66.7%</td><td>0</td><td>0.0%</td><td>1</td><td>$0</td></tr>
+      <tr><td>&nbsp;&nbsp;Website</td><td class="mc">67</td><td>38</td><td>30</td><td class="w">78.9%</td><td>28</td><td>27</td><td class="g">96.4%</td><td>3</td><td class="b">11.1%</td><td>8</td><td>$55,468</td></tr>
+      <tr class="grp"><td>&nbsp;&nbsp;Internet Total</td><td class="mc">408</td><td>95</td><td>77</td><td>81.1%</td><td>73</td><td>67</td><td>91.8%</td><td>7</td><td>10.4%</td><td>18</td><td>$144,108</td></tr>
+      <tr class="div-row"><td colspan="12">STORE BOOTH</td></tr>
+      <tr><td>&nbsp;&nbsp;True Value 12th GJ</td><td class="mc">8</td><td>4</td><td>3</td><td class="w">75.0%</td><td>2</td><td>1</td><td class="w">50.0%</td><td>1</td><td class="g">100.0%</td><td>1</td><td>$0</td></tr>
+      <tr class="grp"><td>&nbsp;&nbsp;Store Booth Total</td><td class="mc">10</td><td>4</td><td>3</td><td>75.0%</td><td>2</td><td>1</td><td>50.0%</td><td>1</td><td>100.0%</td><td>1</td><td>$0</td></tr>
+      <tr class="div-row"><td colspan="12">SWEEPSTAKES (raw leads only)</td></tr>
+      <tr><td>&nbsp;&nbsp;Sweepstakes</td><td class="mc">30</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td></tr>
+      <tr class="gtot"><td>GRAND TOTAL</td><td>806</td><td>238</td><td>185</td><td>77.7%</td><td>168</td><td>147</td><td>87.5%</td><td>32</td><td>21.8%</td><td>53</td><td>$1,158,356</td></tr>
+    </tbody></table>
+  </div>
+</div>
+
+<!-- ===== PRODUCTS ===== -->
+<div class="section" id="products">
+  <div class="period-label">Product Performance &nbsp;•&nbsp; Sales Efficiency by Product Report</div>
+  <div class="period-toggle">
+    <button class="ptab" onclick="showPeriod('products','prod-pw',this)">Prior Week</button>
+    <button class="ptab" onclick="showPeriod('products','prod-pm',this)">Prior Month</button>
+    <button class="ptab" onclick="showPeriod('products','prod-mtd',this)">Month to Date</button>
+    <button class="ptab active" onclick="showPeriod('products','prod-ytd',this)">Year to Date</button>
+  </div>
+
+  <!-- Products: Prior Week -->
+  <div class="period-section" id="prod-pw">
+    <div class="period-label">Prior Week &nbsp;•&nbsp; June 1 – June 7, 2026</div>
+    <div class="group-summary">
+      <div class="group-card kitchens">
+        <div class="group-name kitchens">🍳 Kitchens (FK)</div>
+        <div class="group-stats">
+          <div><div class="gstat-label">Issued</div><div class="gstat-val">2</div></div>
+          <div><div class="gstat-label">Net Iss</div><div class="gstat-val">2</div></div>
+          <div><div class="gstat-label">Demos</div><div class="gstat-val">2</div></div>
+          <div><div class="gstat-label">Sales</div><div class="gstat-val">0</div></div>
+          <div><div class="gstat-label">Close %</div><div class="gstat-val">—</div></div>
+          <div><div class="gstat-label">Gross $</div><div class="gstat-val">$0</div></div>
+        </div>
+      </div>
+      <div class="group-card bathrooms">
+        <div class="group-name bathrooms">🛁 Bathrooms (FB + WA)</div>
+        <div class="group-stats">
+          <div><div class="gstat-label">Issued</div><div class="gstat-val">7</div></div>
+          <div><div class="gstat-label">Net Iss</div><div class="gstat-val">6</div></div>
+          <div><div class="gstat-label">Demos</div><div class="gstat-val">6</div></div>
+          <div><div class="gstat-label">Sales</div><div class="gstat-val">0</div></div>
+          <div><div class="gstat-label">Close %</div><div class="gstat-val">—</div></div>
+          <div><div class="gstat-label">Gross $</div><div class="gstat-val">$0</div></div>
+        </div>
+      </div>
+      <div class="group-card windows">
+        <div class="group-name windows">🪟 Windows &amp; Doors</div>
+        <div class="group-stats">
+          <div><div class="gstat-label">Issued</div><div class="gstat-val">—</div></div>
+          <div><div class="gstat-label">Net Iss</div><div class="gstat-val">—</div></div>
+          <div><div class="gstat-label">Demos</div><div class="gstat-val">—</div></div>
+          <div><div class="gstat-label">Sales</div><div class="gstat-val">0</div></div>
+          <div><div class="gstat-label">Close %</div><div class="gstat-val">—</div></div>
+          <div><div class="gstat-label">Gross $</div><div class="gstat-val">$0</div></div>
+        </div>
+      </div>
+    </div>
+    <div class="table-card">
+      <div class="chart-title">Product Performance — Prior Week</div>
+      <div class="table-note">Sales Efficiency by Product Report. Appointment dates Jun 1–7, 2026.</div>
+      <table><thead><tr><th>Product</th><th>Description</th><th>Issued</th><th>Net Iss</th><th>Net Iss %</th><th>Demos</th><th>Demo %</th><th>Sales</th><th>Close %</th><th>Gross $</th></tr></thead>
+      <tbody>
+        <tr class="div-kitchens"><td colspan="10">KITCHENS — CAB (Cabinets) + FK (Full Kitchen)</td></tr>
+        <tr><td>&nbsp;&nbsp;FK</td><td>Full Kitchen</td><td>2</td><td>2</td><td class="g">100%</td><td>2</td><td class="g">100%</td><td>0</td><td>—</td><td>—</td></tr>
+        <tr class="grp-kitchens"><td>&nbsp;&nbsp;Kitchens Total</td><td></td><td>2</td><td>2</td><td class="g">100%</td><td>2</td><td class="g">100%</td><td>0</td><td>—</td><td>$0</td></tr>
+        <tr class="div-bathrooms"><td colspan="10">BATHROOMS — FB (Full Bath) + WA (Wet Area) + WAIT (Walk-in Tub)</td></tr>
+        <tr><td>&nbsp;&nbsp;FB</td><td>Full Bathroom</td><td>4</td><td>3</td><td class="w">75%</td><td>3</td><td class="g">100%</td><td>0</td><td>—</td><td>—</td></tr>
+        <tr><td>&nbsp;&nbsp;WA</td><td>Wet Area</td><td>3</td><td>3</td><td class="g">100%</td><td>3</td><td class="g">100%</td><td>0</td><td>—</td><td>—</td></tr>
+        <tr class="grp-bathrooms"><td>&nbsp;&nbsp;Bathrooms Total</td><td></td><td>7</td><td>6</td><td class="w">86%</td><td>6</td><td class="g">100%</td><td>0</td><td>—</td><td>$0</td></tr>
+        <tr class="div-windows"><td colspan="10">WINDOWS &amp; DOORS — WINDR</td></tr>
+        <tr><td colspan="10" style="text-align:center;color:#aaa;font-style:italic;padding:14px;">No appointments this period</td></tr>
+        <tr class="gtot"><td>GRAND TOTAL</td><td></td><td>9</td><td>8</td><td>89%</td><td>8</td><td>100%</td><td>0</td><td>—</td><td>$0</td></tr>
+      </tbody></table>
+    </div>
+  </div>
+
+  <!-- Products: Prior Month -->
+  <div class="period-section" id="prod-pm">
+    <div class="period-label">Prior Month &nbsp;•&nbsp; May 1 – May 31, 2026</div>
+    <div class="group-summary">
+      <div class="group-card kitchens">
+        <div class="group-name kitchens">🍳 Kitchens (CAB + FK)</div>
+        <div class="group-stats">
+          <div><div class="gstat-label">Issued</div><div class="gstat-val">12</div></div>
+          <div><div class="gstat-label">Net Iss</div><div class="gstat-val">12</div></div>
+          <div><div class="gstat-label">Demos</div><div class="gstat-val">10</div></div>
+          <div><div class="gstat-label">Sales</div><div class="gstat-val">3</div></div>
+          <div><div class="gstat-label">Close %</div><div class="gstat-val g" style="color:#28a745">30%</div></div>
+          <div><div class="gstat-label">Gross $</div><div class="gstat-val">$184,452</div></div>
+        </div>
+      </div>
+      <div class="group-card bathrooms">
+        <div class="group-name bathrooms">🛁 Bathrooms (FB+WA+WAIT)</div>
+        <div class="group-stats">
+          <div><div class="gstat-label">Issued</div><div class="gstat-val">25</div></div>
+          <div><div class="gstat-label">Net Iss</div><div class="gstat-val">24</div></div>
+          <div><div class="gstat-label">Demos</div><div class="gstat-val">23</div></div>
+          <div><div class="gstat-label">Sales</div><div class="gstat-val">3</div></div>
+          <div><div class="gstat-label">Close %</div><div class="gstat-val w" style="color:#fd7e14">13%</div></div>
+          <div><div class="gstat-label">Gross $</div><div class="gstat-val">$63,353</div></div>
+        </div>
+      </div>
+      <div class="group-card windows">
+        <div class="group-name windows">🪟 Windows &amp; Doors</div>
+        <div class="group-stats">
+          <div><div class="gstat-label">Issued</div><div class="gstat-val">1</div></div>
+          <div><div class="gstat-label">Net Iss</div><div class="gstat-val">1</div></div>
+          <div><div class="gstat-label">Demos</div><div class="gstat-val">1</div></div>
+          <div><div class="gstat-label">Sales</div><div class="gstat-val">0</div></div>
+          <div><div class="gstat-label">Close %</div><div class="gstat-val">—</div></div>
+          <div><div class="gstat-label">Gross $</div><div class="gstat-val">$0</div></div>
+        </div>
+      </div>
+    </div>
+    <div class="table-card">
+      <div class="chart-title">Product Performance — Prior Month</div>
+      <div class="table-note">Sales Efficiency by Product Report. Appointment dates May 1–31, 2026.</div>
+      <table><thead><tr><th>Product</th><th>Description</th><th>Issued</th><th>Net Iss</th><th>Net Iss %</th><th>Demos</th><th>Demo %</th><th>Sales</th><th>Close %</th><th>Gross $</th></tr></thead>
+      <tbody>
+        <tr class="div-kitchens"><td colspan="10">KITCHENS — CAB (Cabinets) + FK (Full Kitchen)</td></tr>
+        <tr><td>&nbsp;&nbsp;CAB</td><td>Cabinets</td><td>3</td><td>3</td><td class="g">100%</td><td>3</td><td class="g">100%</td><td>1</td><td class="w">33%</td><td>$13,010</td></tr>
+        <tr><td>&nbsp;&nbsp;FK</td><td>Full Kitchen</td><td>9</td><td>9</td><td class="g">100%</td><td>7</td><td class="w">78%</td><td>2</td><td class="w">29%</td><td>$171,442</td></tr>
+        <tr class="grp-kitchens"><td>&nbsp;&nbsp;Kitchens Total</td><td></td><td>12</td><td>12</td><td class="g">100%</td><td>10</td><td class="g">83%</td><td>3</td><td class="w">30%</td><td>$184,452</td></tr>
+        <tr class="div-bathrooms"><td colspan="10">BATHROOMS — FB (Full Bath) + WA (Wet Area) + WAIT (Walk-in Tub)</td></tr>
+        <tr><td>&nbsp;&nbsp;FB</td><td>Full Bathroom</td><td>14</td><td>13</td><td class="g">93%</td><td>13</td><td class="g">100%</td><td>2</td><td class="b">15%</td><td>$34,503</td></tr>
+        <tr><td>&nbsp;&nbsp;WA</td><td>Wet Area</td><td>10</td><td>10</td><td class="g">100%</td><td>10</td><td class="g">100%</td><td>1</td><td class="b">10%</td><td>$28,850</td></tr>
+        <tr><td>&nbsp;&nbsp;WAIT</td><td>Walk-in Tub</td><td>1</td><td>1</td><td class="g">100%</td><td>1</td><td class="g">100%</td><td>0</td><td>—</td><td>—</td></tr>
+        <tr class="grp-bathrooms"><td>&nbsp;&nbsp;Bathrooms Total</td><td></td><td>25</td><td>24</td><td class="g">96%</td><td>24</td><td class="g">100%</td><td>3</td><td class="b">13%</td><td>$63,353</td></tr>
+        <tr class="div-windows"><td colspan="10">WINDOWS &amp; DOORS — WINDR</td></tr>
+        <tr><td>&nbsp;&nbsp;WINDR</td><td>Windows &amp; Doors</td><td>1</td><td>1</td><td class="g">100%</td><td>1</td><td class="g">100%</td><td>0</td><td>—</td><td>—</td></tr>
+        <tr class="grp-windows"><td>&nbsp;&nbsp;W&amp;D Total</td><td></td><td>1</td><td>1</td><td class="g">100%</td><td>1</td><td class="g">100%</td><td>0</td><td>—</td><td>$0</td></tr>
+        <tr class="gtot"><td>GRAND TOTAL</td><td></td><td>38</td><td>37</td><td>97%</td><td>35</td><td>95%</td><td>6</td><td>17%</td><td>$247,805</td></tr>
+      </tbody></table>
+    </div>
+  </div>
+
+  <!-- Products: MTD -->
+  <div class="period-section" id="prod-mtd">
+    <div class="period-label">Month to Date &nbsp;•&nbsp; June 1 – June 10, 2026</div>
+    <div class="group-summary">
+      <div class="group-card kitchens">
+        <div class="group-name kitchens">🍳 Kitchens (FK)</div>
+        <div class="group-stats">
+          <div><div class="gstat-label">Issued</div><div class="gstat-val">4</div></div>
+          <div><div class="gstat-label">Net Iss</div><div class="gstat-val">2</div></div>
+          <div><div class="gstat-label">Demos</div><div class="gstat-val">2</div></div>
+          <div><div class="gstat-label">Sales</div><div class="gstat-val">0</div></div>
+          <div><div class="gstat-label">Net Iss %</div><div class="gstat-val b" style="color:#dc3545">50%</div></div>
+          <div><div class="gstat-label">Gross $</div><div class="gstat-val">$0</div></div>
+        </div>
+      </div>
+      <div class="group-card bathrooms">
+        <div class="group-name bathrooms">🛁 Bathrooms (FB+WA+WAIT)</div>
+        <div class="group-stats">
+          <div><div class="gstat-label">Issued</div><div class="gstat-val">13</div></div>
+          <div><div class="gstat-label">Net Iss</div><div class="gstat-val">11</div></div>
+          <div><div class="gstat-label">Demos</div><div class="gstat-val">9</div></div>
+          <div><div class="gstat-label">Sales</div><div class="gstat-val">0</div></div>
+          <div><div class="gstat-label">Net Iss %</div><div class="gstat-val" style="color:#28a745">85%</div></div>
+          <div><div class="gstat-label">Gross $</div><div class="gstat-val">$0</div></div>
+        </div>
+      </div>
+      <div class="group-card windows">
+        <div class="group-name windows">🪟 Windows &amp; Doors</div>
+        <div class="group-stats">
+          <div><div class="gstat-label">Issued</div><div class="gstat-val">—</div></div>
+          <div><div class="gstat-label">Net Iss</div><div class="gstat-val">—</div></div>
+          <div><div class="gstat-label">Demos</div><div class="gstat-val">—</div></div>
+          <div><div class="gstat-label">Sales</div><div class="gstat-val">0</div></div>
+          <div><div class="gstat-label">Net Iss %</div><div class="gstat-val">—</div></div>
+          <div><div class="gstat-label">Gross $</div><div class="gstat-val">$0</div></div>
+        </div>
+      </div>
+    </div>
+    <div class="table-card">
+      <div class="chart-title">Product Performance — Month to Date</div>
+      <div class="table-note">Sales Efficiency by Product Report. Appointment dates Jun 1–10, 2026.</div>
+      <table><thead><tr><th>Product</th><th>Description</th><th>Issued</th><th>Net Iss</th><th>Net Iss %</th><th>Demos</th><th>Demo %</th><th>Sales</th><th>Close %</th><th>Gross $</th></tr></thead>
+      <tbody>
+        <tr class="div-kitchens"><td colspan="10">KITCHENS — CAB (Cabinets) + FK (Full Kitchen)</td></tr>
+        <tr><td>&nbsp;&nbsp;FK</td><td>Full Kitchen</td><td>4</td><td>2</td><td class="b">50%</td><td>2</td><td class="g">100%</td><td>0</td><td>—</td><td>—</td></tr>
+        <tr class="grp-kitchens"><td>&nbsp;&nbsp;Kitchens Total</td><td></td><td>4</td><td>2</td><td class="b">50%</td><td>2</td><td class="g">100%</td><td>0</td><td>—</td><td>$0</td></tr>
+        <tr class="div-bathrooms"><td colspan="10">BATHROOMS — FB (Full Bath) + WA (Wet Area) + WAIT (Walk-in Tub)</td></tr>
+        <tr><td>&nbsp;&nbsp;FB</td><td>Full Bathroom</td><td>9</td><td>7</td><td class="w">78%</td><td>5</td><td class="w">71%</td><td>0</td><td>—</td><td>—</td></tr>
+        <tr><td>&nbsp;&nbsp;WA</td><td>Wet Area</td><td>3</td><td>3</td><td class="g">100%</td><td>3</td><td class="g">100%</td><td>0</td><td>—</td><td>—</td></tr>
+        <tr><td>&nbsp;&nbsp;WAIT</td><td>Walk-in Tub</td><td>1</td><td>1</td><td class="g">100%</td><td>1</td><td class="g">100%</td><td>0</td><td>—</td><td>—</td></tr>
+        <tr class="grp-bathrooms"><td>&nbsp;&nbsp;Bathrooms Total</td><td></td><td>13</td><td>11</td><td class="g">85%</td><td>9</td><td class="w">82%</td><td>0</td><td>—</td><td>$0</td></tr>
+        <tr class="div-windows"><td colspan="10">WINDOWS &amp; DOORS — WINDR</td></tr>
+        <tr><td colspan="10" style="text-align:center;color:#aaa;font-style:italic;padding:14px;">No appointments this period</td></tr>
+        <tr class="gtot"><td>GRAND TOTAL</td><td></td><td>17</td><td>13</td><td>76%</td><td>11</td><td>85%</td><td>0</td><td>—</td><td>$0</td></tr>
+      </tbody></table>
+    </div>
+  </div>
+
+  <!-- Products: YTD (default active) -->
+  <div class="period-section active" id="prod-ytd">
+    <div class="period-label">Year to Date &nbsp;•&nbsp; January 1 – June 10, 2026</div>
+    <div class="group-summary">
+      <div class="group-card kitchens">
+        <div class="group-name kitchens">🍳 Kitchens (CAB + FK)</div>
+        <div class="group-stats">
+          <div><div class="gstat-label">Issued</div><div class="gstat-val">60</div></div>
+          <div><div class="gstat-label">Net Iss</div><div class="gstat-val">54</div></div>
+          <div><div class="gstat-label">Demos</div><div class="gstat-val">49</div></div>
+          <div><div class="gstat-label">Sales</div><div class="gstat-val">13</div></div>
+          <div><div class="gstat-label">Close %</div><div class="gstat-val" style="color:#fd7e14">27%</div></div>
+          <div><div class="gstat-label">Gross $</div><div class="gstat-val" style="font-size:0.9rem">$748,778</div></div>
+        </div>
+      </div>
+      <div class="group-card bathrooms">
+        <div class="group-name bathrooms">🛁 Bathrooms (FB+WA+WAIT)</div>
+        <div class="group-stats">
+          <div><div class="gstat-label">Issued</div><div class="gstat-val">129</div></div>
+          <div><div class="gstat-label">Net Iss</div><div class="gstat-val">112</div></div>
+          <div><div class="gstat-label">Demos</div><div class="gstat-val">97</div></div>
+          <div><div class="gstat-label">Sales</div><div class="gstat-val">19</div></div>
+          <div><div class="gstat-label">Close %</div><div class="gstat-val" style="color:#dc3545">20%</div></div>
+          <div><div class="gstat-label">Gross $</div><div class="gstat-val" style="font-size:0.9rem">$445,314</div></div>
+        </div>
+      </div>
+      <div class="group-card windows">
+        <div class="group-name windows">🪟 Windows &amp; Doors (WINDR)</div>
+        <div class="group-stats">
+          <div><div class="gstat-label">Issued</div><div class="gstat-val">3</div></div>
+          <div><div class="gstat-label">Net Iss</div><div class="gstat-val">3</div></div>
+          <div><div class="gstat-label">Demos</div><div class="gstat-val">2</div></div>
+          <div><div class="gstat-label">Sales</div><div class="gstat-val">0</div></div>
+          <div><div class="gstat-label">Close %</div><div class="gstat-val">0%</div></div>
+          <div><div class="gstat-label">Gross $</div><div class="gstat-val">$0</div></div>
+        </div>
+      </div>
+    </div>
+    <div class="charts-grid">
+      <div class="chart-card"><div class="chart-title">Sales by Product Group<span class="chart-subtitle">Year to Date — 32 total sales</span></div><div class="chart-wrap"><canvas id="prod-ytd-grp-pie"></canvas></div></div>
+      <div class="chart-card"><div class="chart-title">Revenue by Product Group<span class="chart-subtitle">Year to Date — $1,194,092 total</span></div><div class="chart-wrap"><canvas id="prod-ytd-rev-pie"></canvas></div></div>
+      <div class="chart-card full"><div class="chart-title">Issued / Demos / Sales by Product<span class="chart-subtitle">Year to Date — Sales Efficiency by Product Report</span></div><div class="chart-wrap"><canvas id="prod-ytd-bar"></canvas></div></div>
+    </div>
+    <div class="table-card">
+      <div class="chart-title">Product Performance — Year to Date</div>
+      <div class="table-note">Sales Efficiency by Product Report. Appointment dates Jan 1–Jun 10, 2026.</div>
+      <table><thead><tr><th>Product</th><th>Description</th><th>Issued</th><th>Net Iss</th><th>Net Iss %</th><th>Demos</th><th>Demo %</th><th>Sales</th><th>Close %</th><th>Gross $</th><th>Avg Sale</th></tr></thead>
+      <tbody>
+        <tr class="div-kitchens"><td colspan="11">KITCHENS — CAB (Cabinets) + FK (Full Kitchen)</td></tr>
+        <tr><td>&nbsp;&nbsp;CAB</td><td>Cabinets</td><td>20</td><td>18</td><td class="g">90%</td><td>16</td><td class="w">89%</td><td>4</td><td class="w">25%</td><td>$53,100</td><td>$13,275</td></tr>
+        <tr><td>&nbsp;&nbsp;FK</td><td>Full Kitchen</td><td>40</td><td>36</td><td class="g">90%</td><td>33</td><td class="g">92%</td><td>9</td><td class="w">27%</td><td>$695,678</td><td>$77,298</td></tr>
+        <tr class="grp-kitchens"><td>&nbsp;&nbsp;Kitchens Total</td><td></td><td>60</td><td>54</td><td class="g">90%</td><td>49</td><td class="g">91%</td><td>13</td><td class="w">27%</td><td>$748,778</td><td>$57,598</td></tr>
+        <tr class="div-bathrooms"><td colspan="11">BATHROOMS — FB (Full Bath) + WA (Wet Area) + WAIT (Walk-in Tub)</td></tr>
+        <tr><td>&nbsp;&nbsp;FB</td><td>Full Bathroom</td><td>70</td><td>62</td><td class="w">89%</td><td>52</td><td class="w">84%</td><td>9</td><td class="b">17%</td><td>$253,557</td><td>$28,173</td></tr>
+        <tr><td>&nbsp;&nbsp;WA</td><td>Wet Area</td><td>57</td><td>48</td><td class="w">84%</td><td>43</td><td class="g">90%</td><td>10</td><td class="w">23%</td><td>$191,757</td><td>$19,176</td></tr>
+        <tr><td>&nbsp;&nbsp;WAIT</td><td>Walk-in Tub</td><td>2</td><td>2</td><td class="g">100%</td><td>2</td><td class="g">100%</td><td>0</td><td>—</td><td>$0</td><td>—</td></tr>
+        <tr class="grp-bathrooms"><td>&nbsp;&nbsp;Bathrooms Total</td><td></td><td>129</td><td>112</td><td class="w">87%</td><td>97</td><td class="w">87%</td><td>19</td><td class="b">20%</td><td>$445,314</td><td>$23,437</td></tr>
+        <tr class="div-windows"><td colspan="11">WINDOWS &amp; DOORS — WINDR</td></tr>
+        <tr><td>&nbsp;&nbsp;WINDR</td><td>Windows &amp; Doors</td><td>3</td><td>3</td><td class="g">100%</td><td>2</td><td class="w">67%</td><td>0</td><td>—</td><td>$0</td><td>—</td></tr>
+        <tr class="grp-windows"><td>&nbsp;&nbsp;W/D Total</td><td></td><td>3</td><td>3</td><td class="g">100%</td><td>2</td><td class="w">67%</td><td>0</td><td>—</td><td>$0</td><td>—</td></tr>
+        <tr class="gtot"><td>GRAND TOTAL</td><td></td><td>192</td><td>169</td><td>88%</td><td>148</td><td>88%</td><td>32</td><td>22%</td><td>$1,194,092</td><td>$37,315</td></tr>
+      </tbody></table>
+    </div>
+  </div>
+</div>
+
+<!-- ===== SALES REPS ===== -->
+<div class="section" id="salesreps">
+  <div class="period-label">Sales Rep Performance &nbsp;•&nbsp; Sales Efficiency by Sales Rep Report</div>
+  <div class="period-toggle">
+    <button class="ptab" onclick="showPeriod('salesreps','rep-pw',this)">Prior Week</button>
+    <button class="ptab" onclick="showPeriod('salesreps','rep-pm',this)">Prior Month</button>
+    <button class="ptab" onclick="showPeriod('salesreps','rep-mtd',this)">Month to Date</button>
+    <button class="ptab active" onclick="showPeriod('salesreps','rep-ytd',this)">Year to Date</button>
+  </div>
+
+  <!-- Reps: Prior Week -->
+  <div class="period-section" id="rep-pw">
+    <div class="period-label">Prior Week &nbsp;•&nbsp; June 1 – June 7, 2026</div>
+    <div class="table-card">
+      <div class="chart-title">Sales Rep Performance — Prior Week</div>
+      <div class="table-note">Sales Efficiency by Sales Rep Report. Appointment dates Jun 1–7, 2026. No sales occurred this period.</div>
+      <table><thead><tr><th>Sales Rep</th><th>Issued</th><th>Net Iss</th><th>Net Iss %</th><th>Demos</th><th>Demo %</th><th>Sales</th><th>Close %</th><th>Gross $</th></tr></thead>
+      <tbody>
+        <tr><td>Abeyta, Rayden</td><td>1</td><td>0</td><td class="b">0%</td><td>0</td><td>—</td><td>0</td><td>—</td><td>—</td></tr>
+        <tr><td>Coleman, Maggie</td><td>2</td><td>2</td><td class="g">100%</td><td>2</td><td class="g">100%</td><td>0</td><td>—</td><td>—</td></tr>
+        <tr><td>Robertson, Kelly</td><td>4</td><td>4</td><td class="g">100%</td><td>4</td><td class="g">100%</td><td>0</td><td>—</td><td>—</td></tr>
+        <tr class="gtot"><td>TOTAL</td><td>9</td><td>8</td><td>89%</td><td>8</td><td>100%</td><td>0</td><td>—</td><td>$0</td></tr>
+      </tbody></table>
+    </div>
+  </div>
+
+  <!-- Sales Reps: Prior Month -->
+  <div class="period-section" id="rep-pm">
+    <div class="period-label">Prior Month &nbsp;•&nbsp; May 1 – May 31, 2026</div>
+    <div class="rep-grid">
+      <div class="rep-card"><div class="rep-name">Robertson, Kelly</div><div class="rep-stats"><div><div class="rstat-label">Issued</div><div class="rstat-val">14</div></div><div><div class="rstat-label">Demos</div><div class="rstat-val">13</div></div><div><div class="rstat-label">Sales</div><div class="rstat-val">4</div></div><div><div class="rstat-label">Close %</div><div class="rstat-val g" style="color:#28a745">31%</div></div><div><div class="rstat-label">Demo %</div><div class="rstat-val g" style="color:#28a745">93%</div></div><div><div class="rstat-label">Issue %</div><div class="rstat-val g" style="color:#28a745">100%</div></div></div><div class="rep-gross">Gross Revenue: $169,470</div></div>
+      <div class="rep-card"><div class="rep-name">Coleman, Maggie</div><div class="rep-stats"><div><div class="rstat-label">Issued</div><div class="rstat-val">9</div></div><div><div class="rstat-label">Demos</div><div class="rstat-val">8</div></div><div><div class="rstat-label">Sales</div><div class="rstat-val">2</div></div><div><div class="rstat-label">Close %</div><div class="rstat-val w" style="color:#fd7e14">25%</div></div><div><div class="rstat-label">Demo %</div><div class="rstat-val w" style="color:#fd7e14">89%</div></div><div><div class="rstat-label">Issue %</div><div class="rstat-val g" style="color:#28a745">100%</div></div></div><div class="rep-gross">Gross Revenue: $78,335</div></div>
+      <div class="rep-card"><div class="rep-name">Maldonado, Brent</div><div class="rep-stats"><div><div class="rstat-label">Issued</div><div class="rstat-val">10</div></div><div><div class="rstat-label">Demos</div><div class="rstat-val">9</div></div><div><div class="rstat-label">Sales</div><div class="rstat-val">0</div></div><div><div class="rstat-label">Close %</div><div class="rstat-val b" style="color:#dc3545">—</div></div><div><div class="rstat-label">Demo %</div><div class="rstat-val g" style="color:#28a745">90%</div></div><div><div class="rstat-label">Issue %</div><div class="rstat-val w" style="color:#fd7e14">90%</div></div></div><div class="rep-gross">Gross Revenue: $0</div></div>
+      <div class="rep-card"><div class="rep-name">Woodden, Mykal</div><div class="rep-stats"><div><div class="rstat-label">Issued</div><div class="rstat-val">5</div></div><div><div class="rstat-label">Demos</div><div class="rstat-val">5</div></div><div><div class="rstat-label">Sales</div><div class="rstat-val">0</div></div><div><div class="rstat-label">Close %</div><div class="rstat-val b" style="color:#dc3545">—</div></div><div><div class="rstat-label">Demo %</div><div class="rstat-val g" style="color:#28a745">100%</div></div><div><div class="rstat-label">Issue %</div><div class="rstat-val g" style="color:#28a745">100%</div></div></div><div class="rep-gross">Gross Revenue: $0</div></div>
+    </div>
+    <div class="table-card">
+      <div class="chart-title">Sales Rep Performance — Prior Month</div>
+      <div class="table-note">Sales Efficiency by Sales Rep Report. Appointment dates May 1–31, 2026.</div>
+      <table><thead><tr><th>Sales Rep</th><th>Issued</th><th>Net Iss</th><th>Demos</th><th>Demo %</th><th>Sales</th><th>Close %</th><th>Gross $</th><th>$ / Sale</th></tr></thead>
+      <tbody>
+        <tr><td>Robertson, Kelly</td><td>14</td><td>14</td><td>13</td><td class="g">93%</td><td>4</td><td class="w">31%</td><td>$169,470</td><td>$42,368</td></tr>
+        <tr><td>Coleman, Maggie</td><td>9</td><td>9</td><td>8</td><td class="w">89%</td><td>2</td><td class="w">25%</td><td>$78,335</td><td>$39,168</td></tr>
+        <tr><td>Maldonado, Brent</td><td>10</td><td>9</td><td>9</td><td class="g">90%</td><td>0</td><td>—</td><td>$0</td><td>—</td></tr>
+        <tr><td>Woodden, Mykal</td><td>5</td><td>5</td><td>5</td><td class="g">100%</td><td>0</td><td>—</td><td>$0</td><td>—</td></tr>
+        <tr class="gtot"><td>TOTAL</td><td>38</td><td>37</td><td>35</td><td>95%</td><td>6</td><td>17%</td><td>$247,805</td><td>$41,301</td></tr>
+      </tbody></table>
+    </div>
+  </div>
+
+  <!-- Reps: MTD -->
+  <div class="period-section" id="rep-mtd">
+    <div class="period-label">Month to Date &nbsp;•&nbsp; June 1 – June 10, 2026</div>
+    <div class="table-card">
+      <div class="chart-title">Sales Rep Performance — Month to Date</div>
+      <div class="table-note">Sales Efficiency by Sales Rep Report. Appointment dates Jun 1–10, 2026. No sales occurred this period.</div>
+      <table><thead><tr><th>Sales Rep</th><th>Issued</th><th>Net Iss</th><th>Net Iss %</th><th>Demos</th><th>Demo %</th><th>Sales</th><th>Close %</th><th>Gross $</th></tr></thead>
+      <tbody>
+        <tr><td>Abeyta, Rayden</td><td>1</td><td>0</td><td class="b">0%</td><td>0</td><td>—</td><td>0</td><td>—</td><td>—</td></tr>
+        <tr><td>Coleman, Maggie</td><td>3</td><td>2</td><td class="w">67%</td><td>2</td><td class="g">100%</td><td>0</td><td>—</td><td>—</td></tr>
+        <tr><td>Maldonado, Brent</td><td>6</td><td>5</td><td class="w">83%</td><td>4</td><td class="w">80%</td><td>0</td><td>—</td><td>—</td></tr>
+        <tr><td>Robertson, Kelly</td><td>5</td><td>4</td><td class="w">80%</td><td>4</td><td class="g">100%</td><td>0</td><td>—</td><td>—</td></tr>
+        <tr><td>Woodden, Mykal</td><td>2</td><td>2</td><td class="g">100%</td><td>1</td><td class="b">50%</td><td>0</td><td>—</td><td>—</td></tr>
+        <tr class="gtot"><td>TOTAL</td><td>17</td><td>13</td><td>76%</td><td>11</td><td>85%</td><td>0</td><td>—</td><td>$0</td></tr>
+      </tbody></table>
+    </div>
+  </div>
+
+  <!-- Reps: YTD (default active) -->
+  <div class="period-section active" id="rep-ytd">
+    <div class="period-label">Year to Date &nbsp;•&nbsp; January 1 – June 10, 2026</div>
+    <div class="rep-grid">
+      <div class="rep-card" style="border-left-color:#6f42c1">
+        <div class="rep-name">Robertson, Kelly</div>
+        <div class="rep-stats">
+          <div><div class="rstat-label">Issued</div><div class="rstat-val">95</div></div>
+          <div><div class="rstat-label">Net Iss %</div><div class="rstat-val" style="color:#28a745">96%</div></div>
+          <div><div class="rstat-label">Demo %</div><div class="rstat-val" style="color:#fd7e14">89%</div></div>
+          <div><div class="rstat-label">Sales</div><div class="rstat-val">20</div></div>
+          <div><div class="rstat-label">Close %</div><div class="rstat-val" style="color:#fd7e14">25%</div></div>
+          <div><div class="rstat-label">Gross $</div><div class="rstat-val" style="font-size:0.85rem">$764,912</div></div>
+        </div>
+      </div>
+      <div class="rep-card" style="border-left-color:#4da6ff">
+        <div class="rep-name">Coleman, Maggie</div>
+        <div class="rep-stats">
+          <div><div class="rstat-label">Issued</div><div class="rstat-val">64</div></div>
+          <div><div class="rstat-label">Net Iss %</div><div class="rstat-val" style="color:#fd7e14">88%</div></div>
+          <div><div class="rstat-label">Demo %</div><div class="rstat-val" style="color:#fd7e14">84%</div></div>
+          <div><div class="rstat-label">Sales</div><div class="rstat-val">11</div></div>
+          <div><div class="rstat-label">Close %</div><div class="rstat-val" style="color:#fd7e14">23%</div></div>
+          <div><div class="rstat-label">Gross $</div><div class="rstat-val" style="font-size:0.85rem">$371,945</div></div>
+        </div>
+      </div>
+      <div class="rep-card" style="border-left-color:#fd7e14">
+        <div class="rep-name">Maldonado, Brent</div>
+        <div class="rep-stats">
+          <div><div class="rstat-label">Issued</div><div class="rstat-val">16</div></div>
+          <div><div class="rstat-label">Net Iss %</div><div class="rstat-val" style="color:#fd7e14">88%</div></div>
+          <div><div class="rstat-label">Demo %</div><div class="rstat-val" style="color:#28a745">93%</div></div>
+          <div><div class="rstat-label">Sales</div><div class="rstat-val">0</div></div>
+          <div><div class="rstat-label">Close %</div><div class="rstat-val">—</div></div>
+          <div><div class="rstat-label">Gross $</div><div class="rstat-val">$0</div></div>
+        </div>
+      </div>
+      <div class="rep-card" style="border-left-color:#17a2b8">
+        <div class="rep-name">Woodden, Mykal</div>
+        <div class="rep-stats">
+          <div><div class="rstat-label">Issued</div><div class="rstat-val">7</div></div>
+          <div><div class="rstat-label">Net Iss %</div><div class="rstat-val" style="color:#28a745">100%</div></div>
+          <div><div class="rstat-label">Demo %</div><div class="rstat-val" style="color:#fd7e14">86%</div></div>
+          <div><div class="rstat-label">Sales</div><div class="rstat-val">0</div></div>
+          <div><div class="rstat-label">Close %</div><div class="rstat-val">—</div></div>
+          <div><div class="rstat-label">Gross $</div><div class="rstat-val">$0</div></div>
+        </div>
+      </div>
+      <div class="rep-card" style="border-left-color:#28a745">
+        <div class="rep-name">Koerner, Jesse</div>
+        <div class="rep-stats">
+          <div><div class="rstat-label">Issued</div><div class="rstat-val">2</div></div>
+          <div><div class="rstat-label">Net Iss %</div><div class="rstat-val" style="color:#dc3545">50%</div></div>
+          <div><div class="rstat-label">Demo %</div><div class="rstat-val" style="color:#28a745">100%</div></div>
+          <div><div class="rstat-label">Sales</div><div class="rstat-val">1</div></div>
+          <div><div class="rstat-label">Close %</div><div class="rstat-val" style="color:#28a745">100%</div></div>
+          <div><div class="rstat-label">Gross $</div><div class="rstat-val" style="font-size:0.85rem">$57,235</div></div>
+        </div>
+      </div>
+      <div class="rep-card" style="border-left-color:#dc3545">
+        <div class="rep-name">Abeyta, Rayden</div>
+        <div class="rep-stats">
+          <div><div class="rstat-label">Issued</div><div class="rstat-val">8</div></div>
+          <div><div class="rstat-label">Net Iss %</div><div class="rstat-val" style="color:#dc3545">0%</div></div>
+          <div><div class="rstat-label">Demo %</div><div class="rstat-val">—</div></div>
+          <div><div class="rstat-label">Sales</div><div class="rstat-val">0</div></div>
+          <div><div class="rstat-label">Close %</div><div class="rstat-val">—</div></div>
+          <div><div class="rstat-label">Gross $</div><div class="rstat-val">$0</div></div>
+        </div>
+      </div>
+    </div>
+    <div class="charts-grid">
+      <div class="chart-card"><div class="chart-title">Sales by Rep (YTD)<span class="chart-subtitle">32 total sales</span></div><div class="chart-wrap"><canvas id="rep-ytd-sales-pie"></canvas></div></div>
+      <div class="chart-card"><div class="chart-title">Revenue by Rep (YTD)<span class="chart-subtitle">$1,194,092 total</span></div><div class="chart-wrap"><canvas id="rep-ytd-rev-pie"></canvas></div></div>
+      <div class="chart-card full"><div class="chart-title">Rep Comparison: Issued / Demos / Sales — YTD<span class="chart-subtitle">Sales Efficiency by Sales Rep Report</span></div><div class="chart-wrap"><canvas id="rep-ytd-bar"></canvas></div></div>
+    </div>
+    <div class="table-card">
+      <div class="chart-title">Sales Rep Performance — Year to Date</div>
+      <div class="table-note">Sales Efficiency by Sales Rep Report. Appointment dates Jan 1–Jun 10, 2026.</div>
+      <table><thead><tr><th>Sales Rep</th><th>Issued</th><th>Net Iss</th><th>Net Iss %</th><th>Demos</th><th>Demo %</th><th>Sales</th><th>Close %</th><th>Gross $</th><th>Avg Sale (NSLI)</th></tr></thead>
+      <tbody>
+        <tr><td>Robertson, Kelly</td><td>95</td><td>91</td><td class="g">96%</td><td>81</td><td class="w">89%</td><td>20</td><td class="w">25%</td><td>$764,912</td><td>$38,246</td></tr>
+        <tr><td>Coleman, Maggie</td><td>64</td><td>56</td><td class="w">88%</td><td>47</td><td class="w">84%</td><td>11</td><td class="w">23%</td><td>$371,945</td><td>$33,813</td></tr>
+        <tr><td>Koerner, Jesse</td><td>2</td><td>1</td><td class="b">50%</td><td>1</td><td class="g">100%</td><td>1</td><td class="g">100%</td><td>$57,235</td><td>$57,235</td></tr>
+        <tr><td>Maldonado, Brent</td><td>16</td><td>14</td><td class="w">88%</td><td>13</td><td class="g">93%</td><td>0</td><td>—</td><td>—</td><td>—</td></tr>
+        <tr><td>Woodden, Mykal</td><td>7</td><td>7</td><td class="g">100%</td><td>6</td><td class="w">86%</td><td>0</td><td>—</td><td>—</td><td>—</td></tr>
+        <tr><td>Abeyta, Rayden</td><td>8</td><td>0</td><td class="b">0%</td><td>0</td><td>—</td><td>0</td><td>—</td><td>—</td><td>—</td></tr>
+        <tr class="gtot"><td>TOTAL</td><td>192</td><td>169</td><td>88%</td><td>148</td><td>88%</td><td>32</td><td>22%</td><td>$1,194,092</td><td>$37,315</td></tr>
+      </tbody></table>
+    </div>
+  </div>
+</div>
+
+<script>
+function showTab(id,el){document.querySelectorAll('.section').forEach(s=>s.classList.remove('active'));document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));document.getElementById(id).classList.add('active');el.classList.add('active');window.dispatchEvent(new Event('resize'));}
+function showPeriod(sectId,id,el){document.querySelectorAll('#'+sectId+' .period-section').forEach(s=>s.classList.remove('active'));document.querySelectorAll('#'+sectId+' .ptab').forEach(t=>t.classList.remove('active'));document.getElementById(id).classList.add('active');el.classList.add('active');window.dispatchEvent(new Event('resize'));}
+const C=['#2d5a8e','#4da6ff','#28a745','#fd7e14','#6f42c1','#dc3545','#17a2b8','#ffc107','#20c997','#e83e8c'];
+function pie(id,labels,data){new Chart(document.getElementById(id),{type:'doughnut',data:{labels,datasets:[{data,backgroundColor:C,borderWidth:2,borderColor:'#fff'}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'right',labels:{font:{size:11},padding:10}}}}})}
+function hbar(id,labels,data,colors){new Chart(document.getElementById(id),{type:'bar',data:{labels,datasets:[{data,backgroundColor:colors,borderRadius:4}]},options:{indexAxis:'y',responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{beginAtZero:true}}}})}
+function bar(id,labels,datasets){new Chart(document.getElementById(id),{type:'bar',data:{labels,datasets},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'top'}},scales:{x:{ticks:{font:{size:10}}},y:{beginAtZero:true}}}})}
+// Campaign charts
+pie('pw-pie',['Internet','Store Booth'],[44,1]);
+hbar('pw-funnel',['Raw Leads (Mktg)','Set (CC)','Gross Issue (CC)','Demos (CC)','Sales (CC)'],[45,13,9,8,0],['#6f42c1','#2d5a8e','#4da6ff','#28a745','#fd7e14']);
+pie('mtd-leads-pie',['Internet','Store Booth','Sweepstakes'],[67,1,1]);
+pie('mtd-set-pie',['Internet','Event','Sweepstakes'],[18,4,1]);
+hbar('mtd-funnel',['Raw Leads (Mktg)','Set (CC)','Gross Issue (CC)','Net Issue (CC)','Demos (CC)','Sales (CC)'],[69,23,14,13,11,0],['#6f42c1','#2d5a8e','#4da6ff','#17a2b8','#28a745','#fd7e14']);
+pie('ytd-leads-pie',['Internet','Event','Facebook','Sweepstakes','BCI','Store Booth','EmpRef','CustRef'],[408,229,111,30,10,10,4,3]);
+pie('ytd-set-pie',['Event','Internet','BCI','Facebook','Store Booth','EmpRef','CustRef'],[117,95,11,6,4,4,1]);
+pie('ytd-sales-pie',['Event','Internet','EmpReferral','BCI','Store Booth'],[21,7,2,1,1]);
+hbar('ytd-funnel',['Raw Leads (Mktg)','Set (CC)','Gross Issue (CC)','Net Issue (CC)','Demos (CC)','Sales (CC)'],[806,238,185,168,147,32],['#6f42c1','#2d5a8e','#4da6ff','#17a2b8','#28a745','#fd7e14']);
+bar('ytd-bar',['Website','GJ Home Show','Montrose Home Show','Google','Networx','Beacon Fest','RV Expo GJ','HomeBuddy','Montrose Farmers Mkt','BCI'],[{label:'Set',data:[38,36,21,25,14,14,11,8,8,11],backgroundColor:'#2d5a8e'},{label:'Demo',data:[27,26,11,17,9,7,5,6,3,4],backgroundColor:'#28a745'},{label:'Sales',data:[3,6,5,1,1,3,2,1,0,1],backgroundColor:'#fd7e14'}]);
+// PM charts
+var pmLeadsPieCtx = document.getElementById('pm-leads-pie');
+if(pmLeadsPieCtx) new Chart(pmLeadsPieCtx, {type:'pie',data:{labels:['EmpReferral','Event','Facebook','Internet','Sweepstakes'],datasets:[{data:[1,13,56,243,11],backgroundColor:['#6f42c1','#fd7e14','#4da6ff','#28a745','#17a2b8']}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'right',labels:{font:{size:11}}}}}});
+var pmSetPieCtx = document.getElementById('pm-set-pie');
+if(pmSetPieCtx) new Chart(pmSetPieCtx, {type:'pie',data:{labels:['EmpReferral','Event','Facebook','Internet'],datasets:[{data:[1,18,4,25],backgroundColor:['#6f42c1','#fd7e14','#4da6ff','#28a745']}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'right',labels:{font:{size:11}}}}}});
+var pmSalesPieCtx = document.getElementById('pm-sales-pie');
+if(pmSalesPieCtx) new Chart(pmSalesPieCtx, {type:'pie',data:{labels:['Event','Internet'],datasets:[{data:[4,2],backgroundColor:['#fd7e14','#28a745']}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'right',labels:{font:{size:11}}}}}});
+var pmFunnelCtx = document.getElementById('pm-funnel');
+if(pmFunnelCtx) new Chart(pmFunnelCtx, {type:'bar',data:{labels:['Raw Leads','Appts Set','Issued','Demos','Sales'],datasets:[{label:'May 2026',data:[324,48,37,35,6],backgroundColor:['#1a2e4a','#2d5a8e','#4da6ff','#28a745','#fd7e14']}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{y:{beginAtZero:true}}}});
+// Product charts (YTD - active section on load)
+pie('prod-ytd-grp-pie',['Kitchens','Bathrooms'],[13,19]);
+pie('prod-ytd-rev-pie',['Kitchens','Bathrooms'],[748778,445314]);
+bar('prod-ytd-bar',['CAB (Cabinets)','FK (Full Kitchen)','FB (Full Bath)','WA (Wet Area)','WAIT (Walk-in Tub)','WINDR (Win/Doors)'],[{label:'Issued',data:[20,40,70,57,2,3],backgroundColor:'#2d5a8e'},{label:'Demos',data:[16,33,52,43,2,2],backgroundColor:'#28a745'},{label:'Sales',data:[4,9,9,10,0,0],backgroundColor:'#fd7e14'}]);
+// Sales Rep charts (YTD - active section on load)
+pie('rep-ytd-sales-pie',['Robertson, Kelly','Coleman, Maggie','Koerner, Jesse'],[20,11,1]);
+pie('rep-ytd-rev-pie',['Robertson, Kelly','Coleman, Maggie','Koerner, Jesse'],[764912,371945,57235]);
+bar('rep-ytd-bar',['Robertson','Coleman','Maldonado','Woodden','Koerner','Abeyta'],[{label:'Issued',data:[95,64,16,7,2,8],backgroundColor:'#2d5a8e'},{label:'Demos',data:[81,47,13,6,1,0],backgroundColor:'#28a745'},{label:'Sales',data:[20,11,0,0,1,0],backgroundColor:'#fd7e14'}]);
+// Call Center charts
+pie('cc-ytd-setter-set-pie',['Knecht','Messano','Huston','Bates','Robertson','Humphrey','Goscha','Koerner'],[71,37,28,27,24,13,20,10]);
+pie('cc-ytd-product-set-pie',['FB (Full Bath)','WA (Wet Area)','FK (Full Kitchen)','CAB (Cabinets)'],[90,65,51,26]);
+pie('cc-ytd-product-sales-pie',['FB (Full Bath)','WA (Wet Area)','FK (Full Kitchen)','CAB (Cabinets)'],[9,10,9,4]);
+pie('cc-ytd-product-rev-pie',['FK (Full Kitchen)','WA (Wet Area)','FB (Full Bath)','CAB (Cabinets)'],[690983,180173,237000,50200]);
+bar('cc-ytd-setter-bar',['Knecht','Messano','Huston','Bates','Robertson','Goscha','Humphrey','Koerner'],[{label:'Set',data:[71,37,28,27,24,20,13,10],backgroundColor:'#2d5a8e'},{label:'Sales',data:[2,1,4,3,3,0,1,0],backgroundColor:'#fd7e14'}]);
+pie('cc-pm-setter-set-pie',['Messano','Knecht','Bates','Huston','Goscha','Robertson'],[21,6,9,7,3,1]);
+pie('cc-pm-product-set-pie',['FB (Full Bath)','WA (Wet Area)','FK (Full Kitchen)','CAB (Cabinets)'],[19,12,11,3]);
+pie('cc-mtd-setter-set-pie',['Messano','Bates'],[16,7]);
+pie('cc-mtd-product-set-pie',['FB (Full Bath)','FK (Full Kitchen)','WA (Wet Area)','CAB (Cabinets)'],[12,6,3,1]);
+pie('cc-pw-setter-set-pie',['Messano','Bates'],[9,4]);
+pie('cc-pw-product-set-pie',['FB (Full Bath)','FK (Full Kitchen)','WA (Wet Area)'],[7,3,3]);
+</script>
+
+<!-- ===== CALL CENTER ===== -->
+<div class="section" id="callcenter">
+  <div class="period-label">Call Center Performance &nbsp;•&nbsp; Appointment Statistics Reports</div>
+  <div class="period-toggle">
+    <button class="ptab" onclick="showPeriod('callcenter','cc-pw',this)">Prior Week</button>
+    <button class="ptab" onclick="showPeriod('callcenter','cc-pm',this)">Prior Month</button>
+    <button class="ptab" onclick="showPeriod('callcenter','cc-mtd',this)">Month to Date</button>
+    <button class="ptab active" onclick="showPeriod('callcenter','cc-ytd',this)">Year to Date</button>
+  </div>
+
+  <!-- CC: YTD (default active) -->
+  <div class="period-section active" id="cc-ytd">
+    <div class="period-label">Year to Date &nbsp;•&nbsp; January 1 – June 10, 2026</div>
+    <div class="kpi-grid">
+      <div class="kpi-card green"><div class="kpi-source">Appt Stats by Setter</div><div class="kpi-label">Appointments Set</div><div class="kpi-value">238</div><div class="kpi-sub">8 active setters</div></div>
+      <div class="kpi-card orange"><div class="kpi-source">Appt Stats by Sub-Source</div><div class="kpi-label">Demos Run</div><div class="kpi-value">147</div><div class="kpi-sub">87.5% of net issued</div></div>
+      <div class="kpi-card purple"><div class="kpi-source">Appt Stats by Sub-Source</div><div class="kpi-label">Sales</div><div class="kpi-value">32</div><div class="kpi-sub">$1,158,356 gross revenue</div></div>
+      <div class="kpi-card teal"><div class="kpi-source">Appt Stats by Sub-Source</div><div class="kpi-label">Gross Issue Rate</div><div class="kpi-value">77.7%</div><div class="kpi-sub">185 issued / 238 set</div></div>
+      <div class="kpi-card green"><div class="kpi-source">Appt Stats by Sub-Source</div><div class="kpi-label">Demo Rate</div><div class="kpi-value">87.5%</div><div class="kpi-sub">147 demos / 168 net issued</div></div>
+      <div class="kpi-card green"><div class="kpi-source">Appt Stats by Sub-Source</div><div class="kpi-label">Close Rate</div><div class="kpi-value">21.8%</div><div class="kpi-sub">32 sales / 147 demos</div></div>
+      <div class="kpi-card"><div class="kpi-source">Appt Stats by Sub-Source</div><div class="kpi-label">Drop Rate</div><div class="kpi-value">22.3%</div><div class="kpi-sub">53 dropped / 238 set</div></div>
+      <div class="kpi-card red"><div class="kpi-source">Appt Stats by Setter</div><div class="kpi-label">Avg Revenue / Set</div><div class="kpi-value">$4,866</div><div class="kpi-sub">$1,158,356 / 238 set</div></div>
+    </div>
+    <div class="table-card" style="margin-bottom:20px">
+      <div class="chart-title">Setter Performance Scorecard — YTD (1–10 Scale)</div>
+      <div class="table-note">Composite score: Volume 15% · Issue Rate 20% · Demo Rate 20% · Close Rate 25% · Revenue per Set 20%. Normalized to best performer per metric.</div>
+      <table><thead><tr><th>Setter</th><th>Set</th><th>Sales</th><th>Gross $</th><th>Rev / Set</th><th>Score</th><th>Rating</th></tr></thead>
+      <tbody>
+        <tr><td>Robertson</td><td>24</td><td>3</td><td>$413,688</td><td>$17,237</td><td><span style="font-size:1.2rem;font-weight:700;color:#28a745">8</span></td><td>&#11088;&#11088;&#11088;&#11088;&#11088; Excellent</td></tr>
+        <tr><td>Huston</td><td>28</td><td>4</td><td>$223,955</td><td>$7,998</td><td><span style="font-size:1.2rem;font-weight:700;color:#28a745">7</span></td><td>&#11088;&#11088;&#11088;&#11088; Strong</td></tr>
+        <tr><td>Bates</td><td>27</td><td>3</td><td>$144,873</td><td>$5,366</td><td><span style="font-size:1.2rem;font-weight:700;color:#28a745">7</span></td><td>&#11088;&#11088;&#11088;&#11088; Strong</td></tr>
+        <tr><td>Knecht</td><td>71</td><td>2</td><td>$117,531</td><td>$1,655</td><td><span style="font-size:1.2rem;font-weight:700;color:#fd7e14">5</span></td><td>&#11088;&#11088;&#11088; Average</td></tr>
+        <tr><td>Humphrey</td><td>13</td><td>1</td><td>$36,916</td><td>$2,840</td><td><span style="font-size:1.2rem;font-weight:700;color:#fd7e14">5</span></td><td>&#11088;&#11088;&#11088; Average</td></tr>
+        <tr><td>Koerner</td><td>10</td><td>0</td><td>$73,731</td><td>$7,373</td><td><span style="font-size:1.2rem;font-weight:700;color:#fd7e14">5</span></td><td>&#11088;&#11088;&#11088; Average</td></tr>
+        <tr><td>Messano</td><td>37</td><td>1</td><td>$77,390</td><td>$2,092</td><td><span style="font-size:1.2rem;font-weight:700;color:#dc3545">4</span></td><td>&#11088;&#11088; Below Average</td></tr>
+        <tr><td>Goscha</td><td>20</td><td>0</td><td>$70,273</td><td>$3,514</td><td><span style="font-size:1.2rem;font-weight:700;color:#dc3545">4</span></td><td>&#11088;&#11088; Below Average</td></tr>
+        <tr><td>Coleman (New)</td><td>—</td><td>—</td><td>—</td><td>—</td><td><span style="color:#aaa">N/A</span></td><td>Insufficient data</td></tr>
+        <tr><td>Maughan (New)</td><td>—</td><td>—</td><td>—</td><td>—</td><td><span style="color:#aaa">N/A</span></td><td>Insufficient data</td></tr>
+      </tbody></table>
+    </div>
+    <div class="charts-grid">
+      <div class="chart-card"><div class="chart-title">Appointments Set by Setter<span class="chart-subtitle">YTD — 238 total</span></div><div class="chart-wrap"><canvas id="cc-ytd-setter-set-pie"></canvas></div></div>
+      <div class="chart-card"><div class="chart-title">Appointments Set by Product<span class="chart-subtitle">YTD — 238 total</span></div><div class="chart-wrap"><canvas id="cc-ytd-product-set-pie"></canvas></div></div>
+      <div class="chart-card"><div class="chart-title">Sales by Product<span class="chart-subtitle">YTD — 32 total sales</span></div><div class="chart-wrap"><canvas id="cc-ytd-product-sales-pie"></canvas></div></div>
+      <div class="chart-card"><div class="chart-title">Revenue by Product<span class="chart-subtitle">YTD — $1,158,356 total</span></div><div class="chart-wrap"><canvas id="cc-ytd-product-rev-pie"></canvas></div></div>
+      <div class="chart-card full"><div class="chart-title">Set vs Sales by Setter<span class="chart-subtitle">YTD — Appt Statistics by Setter (Report 124)</span></div><div class="chart-wrap"><canvas id="cc-ytd-setter-bar"></canvas></div></div>
+    </div>
+    <div class="table-card">
+      <div class="chart-title">Appointment Statistics by Setter — Year to Date</div>
+      <div class="table-note">Source: Call Center — Appt Statistics by Setter (Report 124). Appt dates Jan 1–Jun 10, 2026.</div>
+      <table><thead><tr><th>Setter</th><th>Set</th><th>Sales</th><th>Gross $</th><th>Rev / Set</th></tr></thead>
+      <tbody>
+        <tr><td>Knecht</td><td>71</td><td>2</td><td>$117,531</td><td>$1,655</td></tr>
+        <tr><td>Messano</td><td>37</td><td>1</td><td>$77,390</td><td>$2,092</td></tr>
+        <tr><td>Huston</td><td>28</td><td>4</td><td>$223,955</td><td>$7,998</td></tr>
+        <tr><td>Bates</td><td>27</td><td>3</td><td>$144,873</td><td>$5,366</td></tr>
+        <tr><td>Robertson</td><td>24</td><td>3</td><td>$413,688</td><td>$17,237</td></tr>
+        <tr><td>Goscha</td><td>20</td><td>0</td><td>$70,273</td><td>$3,514</td></tr>
+        <tr><td>Humphrey</td><td>13</td><td>1</td><td>$36,916</td><td>$2,840</td></tr>
+        <tr><td>Koerner</td><td>10</td><td>0</td><td>$73,731</td><td>$7,373</td></tr>
+        <tr class="gtot"><td>TOTAL</td><td>238</td><td>15</td><td>$1,158,356</td><td>$4,866</td></tr>
+      </tbody></table>
+    </div>
+    <div class="table-card">
+      <div class="chart-title">Appointment Statistics by Product — Year to Date</div>
+      <div class="table-note">Source: Appt Stats by Product (Report 122). Appt dates Jan 1–Jun 10, 2026.</div>
+      <table><thead><tr><th>Product</th><th>Set</th><th>Sales</th><th>Gross $</th><th>Rev / Sale</th></tr></thead>
+      <tbody>
+        <tr><td>FB (Full Bathroom)</td><td>90</td><td>9</td><td>$237,000</td><td>$26,333</td></tr>
+        <tr><td>WA (Wet Area)</td><td>65</td><td>10</td><td>$180,173</td><td>$18,017</td></tr>
+        <tr><td>FK (Full Kitchen)</td><td>51</td><td>9</td><td>$690,983</td><td>$76,776</td></tr>
+        <tr><td>CAB (Cabinets)</td><td>26</td><td>4</td><td>$50,200</td><td>$12,550</td></tr>
+        <tr class="gtot"><td>TOTAL</td><td>238</td><td>32</td><td>$1,158,356</td><td>$36,199</td></tr>
+      </tbody></table>
+    </div>
+    <div class="table-card">
+      <div class="chart-title">Appointment Statistics by Sub-Source — Year to Date</div>
+      <div class="table-note">Source: Appt Stats by Sub-Source (Report 123). Appt dates Jan 1–Jun 10, 2026.</div>
+      <table><thead><tr><th>Sub-Source</th><th>Set</th><th>Gross Issue</th><th>Issue Rate</th><th>Demo</th><th>Demo Rate</th><th>Sales</th><th>Close %</th><th>Gross $</th></tr></thead>
+      <tbody>
+        <tr class="div-row"><td colspan="9">BCI</td></tr>
+        <tr><td>&nbsp;&nbsp;BCI</td><td>11</td><td>9</td><td>81.8%</td><td>4</td><td>57.1%</td><td>1</td><td>25.0%</td><td>$14,007</td></tr>
+        <tr class="div-row"><td colspan="9">CUSTOMER REFERRAL</td></tr>
+        <tr><td>&nbsp;&nbsp;Customer Referral</td><td>1</td><td>1</td><td>100.0%</td><td>0</td><td>0.0%</td><td>0</td><td>—</td><td>$0</td></tr>
+        <tr class="div-row"><td colspan="9">EMPLOYEE REFERRAL</td></tr>
+        <tr><td>&nbsp;&nbsp;Kelly</td><td>3</td><td>3</td><td>100.0%</td><td>3</td><td>100.0%</td><td>2</td><td>66.7%</td><td>$216,315</td></tr>
+        <tr><td>&nbsp;&nbsp;Lindsay</td><td>1</td><td>1</td><td>100.0%</td><td>1</td><td>100.0%</td><td>0</td><td>—</td><td>$0</td></tr>
+        <tr class="div-row"><td colspan="9">EVENT</td></tr>
+        <tr><td>&nbsp;&nbsp;GJ Home Show</td><td>36</td><td>29</td><td>80.6%</td><td>26</td><td>89.7%</td><td>6</td><td>23.1%</td><td>$214,043</td></tr>
+        <tr><td>&nbsp;&nbsp;Beacon Fest</td><td>14</td><td>14</td><td>100.0%</td><td>7</td><td>63.6%</td><td>3</td><td>42.9%</td><td>$88,395</td></tr>
+        <tr><td>&nbsp;&nbsp;Montrose Home Show</td><td>21</td><td>14</td><td>66.7%</td><td>11</td><td>91.7%</td><td>5</td><td>45.5%</td><td>$142,830</td></tr>
+        <tr><td>&nbsp;&nbsp;RV Expo GJ</td><td>11</td><td>8</td><td>72.7%</td><td>5</td><td>83.3%</td><td>2</td><td>40.0%</td><td>$151,659</td></tr>
+        <tr><td>&nbsp;&nbsp;All Other Events</td><td>35</td><td>22</td><td>62.9%</td><td>18</td><td>81.8%</td><td>5</td><td>27.8%</td><td>$186,999</td></tr>
+        <tr class="div-row"><td colspan="9">FACEBOOK / FLYER</td></tr>
+        <tr><td>&nbsp;&nbsp;Bath and Kitchen $15k Giveaway</td><td>5</td><td>4</td><td>80.0%</td><td>4</td><td>100.0%</td><td>0</td><td>—</td><td>$0</td></tr>
+        <tr class="div-row"><td colspan="9">INTERNET</td></tr>
+        <tr><td>&nbsp;&nbsp;Website</td><td>38</td><td>30</td><td>78.9%</td><td>27</td><td>96.4%</td><td>3</td><td>11.1%</td><td>$55,468</td></tr>
+        <tr><td>&nbsp;&nbsp;Google</td><td>25</td><td>20</td><td>80.0%</td><td>17</td><td>85.0%</td><td>1</td><td>5.9%</td><td>$28,850</td></tr>
+        <tr><td>&nbsp;&nbsp;Networx</td><td>14</td><td>12</td><td>85.7%</td><td>9</td><td>90.0%</td><td>1</td><td>11.1%</td><td>$16,992</td></tr>
+        <tr><td>&nbsp;&nbsp;HomeBuddy</td><td>8</td><td>6</td><td>75.0%</td><td>6</td><td>100.0%</td><td>1</td><td>16.7%</td><td>$16,779</td></tr>
+        <tr><td>&nbsp;&nbsp;Houzz</td><td>3</td><td>3</td><td>100.0%</td><td>3</td><td>100.0%</td><td>1</td><td>33.3%</td><td>$26,019</td></tr>
+        <tr><td>&nbsp;&nbsp;Stratum Digital</td><td>4</td><td>3</td><td>75.0%</td><td>2</td><td>66.7%</td><td>0</td><td>—</td><td>$0</td></tr>
+        <tr><td>&nbsp;&nbsp;Contractor Appointments</td><td>1</td><td>1</td><td>100.0%</td><td>1</td><td>100.0%</td><td>0</td><td>—</td><td>$0</td></tr>
+        <tr><td>&nbsp;&nbsp;Bath Planet</td><td>2</td><td>2</td><td>100.0%</td><td>2</td><td>100.0%</td><td>0</td><td>—</td><td>$0</td></tr>
+        <tr class="div-row"><td colspan="9">STORE BOOTH</td></tr>
+        <tr><td>&nbsp;&nbsp;True Value 12th GJ</td><td>4</td><td>3</td><td>75.0%</td><td>1</td><td>50.0%</td><td>1</td><td>100.0%</td><td>$0</td></tr>
+        <tr class="gtot"><td>GRAND TOTAL</td><td>238</td><td>185</td><td>77.7%</td><td>147</td><td>87.5%</td><td>32</td><td>21.8%</td><td>$1,158,356</td></tr>
+      </tbody></table>
+    </div>
+    <div style="background:#1a2e4a;border:1px solid #2d4a6a;border-radius:8px;padding:14px 18px;margin-top:16px;color:#aaa;font-size:0.85rem;">
+      <strong style="color:#4da6ff">&#9432; Dialing Results by Hour (Report 169):</strong> This report requires an interactive form that opens a new browser window and cannot be retrieved via direct URL. View manually at <em>Reports &rarr; Call Center &rarr; Dialing Results By Hour</em>.
+    </div>
+  </div>
+
+  <!-- CC: Prior Month -->
+  <div class="period-section" id="cc-pm">
+    <div class="period-label">Prior Month &nbsp;•&nbsp; May 1 – May 31, 2026</div>
+    <div class="kpi-grid">
+      <div class="kpi-card green"><div class="kpi-source">Appt Stats by Setter</div><div class="kpi-label">Appointments Set</div><div class="kpi-value">48</div><div class="kpi-sub">6 active setters</div></div>
+      <div class="kpi-card orange"><div class="kpi-source">Appt Stats by Sub-Source</div><div class="kpi-label">Demos Run</div><div class="kpi-value">35</div><div class="kpi-sub">97.2% of net issued</div></div>
+      <div class="kpi-card purple"><div class="kpi-source">Appt Stats by Sub-Source</div><div class="kpi-label">Sales</div><div class="kpi-value">6</div><div class="kpi-sub">$247,805 gross revenue</div></div>
+      <div class="kpi-card teal"><div class="kpi-source">Appt Stats by Sub-Source</div><div class="kpi-label">Issue Rate</div><div class="kpi-value">79.2%</div><div class="kpi-sub">38 issued / 48 set</div></div>
+      <div class="kpi-card green"><div class="kpi-source">Appt Stats by Sub-Source</div><div class="kpi-label">Demo Rate</div><div class="kpi-value">97.2%</div><div class="kpi-sub">35 demos / 36 net issued</div></div>
+      <div class="kpi-card green"><div class="kpi-source">Appt Stats by Sub-Source</div><div class="kpi-label">Close Rate</div><div class="kpi-value">17.1%</div><div class="kpi-sub">6 sales / 35 demos</div></div>
+    </div>
+    <div class="charts-grid">
+      <div class="chart-card"><div class="chart-title">Appointments Set by Setter<span class="chart-subtitle">Prior Month — 48 total</span></div><div class="chart-wrap"><canvas id="cc-pm-setter-set-pie"></canvas></div></div>
+      <div class="chart-card"><div class="chart-title">Appointments Set by Product<span class="chart-subtitle">Prior Month — 48 total</span></div><div class="chart-wrap"><canvas id="cc-pm-product-set-pie"></canvas></div></div>
+    </div>
+    <div class="table-card">
+      <div class="chart-title">Appointment Statistics by Setter — Prior Month</div>
+      <div class="table-note">Source: Appt Stats by Setter (Report 124). Appt dates May 1–31, 2026.</div>
+      <table><thead><tr><th>Setter</th><th>Set</th><th>Sales</th><th>Gross $</th><th>Rev / Set</th></tr></thead>
+      <tbody>
+        <tr><td>Messano</td><td>21</td><td>0</td><td>$0</td><td>—</td></tr>
+        <tr><td>Bates</td><td>9</td><td>1</td><td>$28,850</td><td>$3,206</td></tr>
+        <tr><td>Huston</td><td>7</td><td>1</td><td>$128,555</td><td>$18,365</td></tr>
+        <tr><td>Knecht</td><td>6</td><td>0</td><td>$0</td><td>—</td></tr>
+        <tr><td>Goscha</td><td>3</td><td>0</td><td>$0</td><td>—</td></tr>
+        <tr><td>Robertson</td><td>1</td><td>0</td><td>$0</td><td>—</td></tr>
+        <tr class="gtot"><td>TOTAL</td><td>48</td><td>2</td><td>$247,805</td><td>$5,163</td></tr>
+      </tbody></table>
+    </div>
+    <div class="table-card">
+      <div class="chart-title">Appointment Statistics by Product — Prior Month</div>
+      <div class="table-note">Source: Appt Stats by Product (Report 122). Appt dates May 1–31, 2026.</div>
+      <table><thead><tr><th>Product</th><th>Set</th><th>Sales</th><th>Gross $</th></tr></thead>
+      <tbody>
+        <tr><td>FB (Full Bathroom)</td><td>19</td><td>2</td><td>$28,850</td></tr>
+        <tr><td>WA (Wet Area)</td><td>12</td><td>1</td><td>$0</td></tr>
+        <tr><td>FK (Full Kitchen)</td><td>11</td><td>2</td><td>$219,805</td></tr>
+        <tr><td>CAB (Cabinets)</td><td>3</td><td>1</td><td>—</td></tr>
+        <tr class="gtot"><td>TOTAL</td><td>48</td><td>6</td><td>$247,805</td></tr>
+      </tbody></table>
+    </div>
+  </div>
+
+  <!-- CC: MTD -->
+  <div class="period-section" id="cc-mtd">
+    <div class="period-label">Month to Date &nbsp;•&nbsp; June 1 – June 10, 2026</div>
+    <div class="kpi-grid">
+      <div class="kpi-card green"><div class="kpi-source">Appt Stats by Setter</div><div class="kpi-label">Appointments Set</div><div class="kpi-value">23</div><div class="kpi-sub">2 active setters</div></div>
+      <div class="kpi-card orange"><div class="kpi-source">Appt Stats by Sub-Source</div><div class="kpi-label">Demos Run</div><div class="kpi-value">11</div><div class="kpi-sub">84.6% of net issued</div></div>
+      <div class="kpi-card purple"><div class="kpi-source">Appt Stats by Sub-Source</div><div class="kpi-label">Sales</div><div class="kpi-value">0</div><div class="kpi-sub">$0 gross revenue</div></div>
+      <div class="kpi-card teal"><div class="kpi-source">Appt Stats by Sub-Source</div><div class="kpi-label">Issue Rate</div><div class="kpi-value">60.9%</div><div class="kpi-sub">14 issued / 23 set</div></div>
+      <div class="kpi-card green"><div class="kpi-source">Appt Stats by Sub-Source</div><div class="kpi-label">Demo Rate</div><div class="kpi-value">84.6%</div><div class="kpi-sub">11 demos / 13 net issued</div></div>
+      <div class="kpi-card red"><div class="kpi-source">Appt Stats by Sub-Source</div><div class="kpi-label">Close Rate</div><div class="kpi-value">0.0%</div><div class="kpi-sub">0 sales / 11 demos</div></div>
+    </div>
+    <div class="charts-grid">
+      <div class="chart-card"><div class="chart-title">Appointments Set by Setter<span class="chart-subtitle">MTD — 23 total</span></div><div class="chart-wrap"><canvas id="cc-mtd-setter-set-pie"></canvas></div></div>
+      <div class="chart-card"><div class="chart-title">Appointments Set by Product<span class="chart-subtitle">MTD — 23 total</span></div><div class="chart-wrap"><canvas id="cc-mtd-product-set-pie"></canvas></div></div>
+    </div>
+    <div class="table-card">
+      <div class="chart-title">Appointment Statistics by Setter — Month to Date</div>
+      <div class="table-note">Source: Appt Stats by Setter (Report 124). Appt dates Jun 1–10, 2026.</div>
+      <table><thead><tr><th>Setter</th><th>Set</th><th>Sales</th><th>Gross $</th></tr></thead>
+      <tbody>
+        <tr><td>Messano</td><td>16</td><td>1</td><td>$0</td></tr>
+        <tr><td>Bates</td><td>7</td><td>0</td><td>$0</td></tr>
+        <tr class="gtot"><td>TOTAL</td><td>23</td><td>1</td><td>$0</td></tr>
+      </tbody></table>
+    </div>
+    <div class="table-card">
+      <div class="chart-title">Appointment Statistics by Product — Month to Date</div>
+      <div class="table-note">Source: Appt Stats by Product (Report 122). Appt dates Jun 1–10, 2026.</div>
+      <table><thead><tr><th>Product</th><th>Set</th><th>Sales</th><th>Gross $</th></tr></thead>
+      <tbody>
+        <tr><td>FB (Full Bathroom)</td><td>12</td><td>0</td><td>$0</td></tr>
+        <tr><td>FK (Full Kitchen)</td><td>6</td><td>0</td><td>$0</td></tr>
+        <tr><td>WA (Wet Area)</td><td>3</td><td>0</td><td>$0</td></tr>
+        <tr><td>CAB (Cabinets)</td><td>1</td><td>0</td><td>$0</td></tr>
+        <tr><td>WAIT (Walk-in Tub)</td><td>1</td><td>0</td><td>$0</td></tr>
+        <tr class="gtot"><td>TOTAL</td><td>23</td><td>0</td><td>$0</td></tr>
+      </tbody></table>
+    </div>
+  </div>
+
+  <!-- CC: Prior Week -->
+  <div class="period-section" id="cc-pw">
+    <div class="period-label">Prior Week &nbsp;•&nbsp; June 1 – June 7, 2026</div>
+    <div class="kpi-grid">
+      <div class="kpi-card green"><div class="kpi-source">Appt Stats by Setter</div><div class="kpi-label">Appointments Set</div><div class="kpi-value">13</div><div class="kpi-sub">2 active setters</div></div>
+      <div class="kpi-card orange"><div class="kpi-source">Appt Stats by Sub-Source</div><div class="kpi-label">Demos Run</div><div class="kpi-value">8</div><div class="kpi-sub">61.5% of set</div></div>
+      <div class="kpi-card purple"><div class="kpi-source">Appt Stats by Sub-Source</div><div class="kpi-label">Sales</div><div class="kpi-value">0</div><div class="kpi-sub">$0 gross revenue</div></div>
+      <div class="kpi-card teal"><div class="kpi-source">Setters This Week</div><div class="kpi-label">Active Setters</div><div class="kpi-value">2</div><div class="kpi-sub">Bates: 4 sets &nbsp;·&nbsp; Messano: 9 sets</div></div>
+    </div>
+    <div class="charts-grid">
+      <div class="chart-card"><div class="chart-title">Appointments Set by Setter<span class="chart-subtitle">Prior Week — 13 total</span></div><div class="chart-wrap"><canvas id="cc-pw-setter-set-pie"></canvas></div></div>
+      <div class="chart-card"><div class="chart-title">Appointments Set by Product<span class="chart-subtitle">Prior Week — 13 total</span></div><div class="chart-wrap"><canvas id="cc-pw-product-set-pie"></canvas></div></div>
+    </div>
+    <div class="table-card">
+      <div class="chart-title">Appointment Statistics by Setter — Prior Week</div>
+      <div class="table-note">Source: Appt Stats by Setter (Report 124). Appt dates Jun 1–7, 2026.</div>
+      <table><thead><tr><th>Setter</th><th>Set</th><th>Sales</th><th>Gross $</th></tr></thead>
+      <tbody>
+        <tr><td>Messano</td><td>9</td><td>0</td><td>$0</td></tr>
+        <tr><td>Bates</td><td>4</td><td>0</td><td>$0</td></tr>
+        <tr class="gtot"><td>TOTAL</td><td>13</td><td>0</td><td>$0</td></tr>
+      </tbody></table>
+    </div>
+    <div class="table-card">
+      <div class="chart-title">Appointment Statistics by Product — Prior Week</div>
+      <div class="table-note">Source: Appt Stats by Product (Report 122). Appt dates Jun 1–7, 2026.</div>
+      <table><thead><tr><th>Product</th><th>Set</th><th>Sales</th><th>Gross $</th></tr></thead>
+      <tbody>
+        <tr><td>FB (Full Bathroom)</td><td>7</td><td>0</td><td>$0</td></tr>
+        <tr><td>FK (Full Kitchen)</td><td>3</td><td>0</td><td>$0</td></tr>
+        <tr><td>WA (Wet Area)</td><td>3</td><td>0</td><td>$0</td></tr>
+        <tr class="gtot"><td>TOTAL</td><td>13</td><td>0</td><td>$0</td></tr>
+      </tbody></table>
+    </div>
+  </div>
+
+</div>
+</body>
+</html>
